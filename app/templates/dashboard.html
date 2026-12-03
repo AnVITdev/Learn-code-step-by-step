@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StepWise — Dashboard Giảng Viên</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --ink: #111827;
+      --muted: #5b6472;
+      --border: #e2e6ed;
+      --accent: #1d4ed8;
+      --ok: #047857;
+      --warn: #b45309;
+      --err: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #fff; border-color: transparent; }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi .label { font-size: 12.5px; color: var(--muted); }
+    .kpi .val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      overflow-x: auto;
+    }
+    h2 { font-size: 16px; margin: 0 0 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pill-warn { background: #fffbeb; color: var(--warn); }
+    .pill-err { background: #fef2f2; color: var(--err); }
+    .pill-ok { background: #ecfdf5; color: var(--ok); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong style="font-size:18px;">StepWise — Dashboard Giảng Viên</strong>
+      <span style="color:var(--muted);font-size:13px;margin-left:8px;">Theo dõi lỗ hổng kiến thức &amp; cảnh báo lạm dụng AI</span>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button id="refreshBtn" class="btn" type="button">Làm mới số liệu</button>
+      <a href="/" class="btn btn-primary">Quay lại Workspace</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <section class="card">
+      <h2>Sinh viên cần chú ý (phụ thuộc gợi ý Mức 3–4 hoặc cố lách Guardrail)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Mã SV</th>
+            <th>Số bài đã mở</th>
+            <th>Đã tự sửa pass</th>
+            <th>Tổng lần chạy</th>
+            <th>Mức gợi ý cao nhất</th>
+            <th>Bài dùng Mức 3–4</th>
+            <th>Lần bị Guardrail chặn</th>
+          </tr>
+        </thead>
+        <tbody id="studentBody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Thống kê theo Bài tập (tìm bài sinh viên mắc nhiều nhất)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Chủ đề</th>
+            <th>Bài tập</th>
+            <th>Phiên làm bài</th>
+            <th>Hoàn thành</th>
+            <th>Tổng lượt chạy</th>
+            <th>Mức gợi ý TB</th>
+            <th>Ca cần Mức 3–4</th>
+          </tr>
+        </thead>
+        <tbody id="problemBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    function cell(text, cls) {
+      const td = document.createElement("td");
+      if (cls) {
+        const span = document.createElement("span");
+        span.className = cls;
+        span.textContent = text;
+        td.appendChild(span);
+      } else {
+        td.textContent = text;
+      }
+      return td;
+    }
+
+    async function loadSummary() {
+      const res = await fetch("/api/dashboard/summary");
+      const d = await res.json();
+
+      const kpiGrid = document.getElementById("kpiGrid");
+      kpiGrid.innerHTML = "";
+      const kpis = [
+        ["Số phiên làm bài", `${d.total_sessions} (Pass: ${d.solved_sessions})`],
+        ["Tỷ lệ tự sửa thành công", `${d.solve_rate_pct}%`],
+        ["Tổng lượt chạy sandbox", d.total_attempts],
+        ["Độ trễ gợi ý TB", `${d.avg_hint_latency_ms} ms`],
+        ["Chặn lách luật (Guardrail)", `${d.injection_blocked_count} ca`],
+      ];
+      kpis.forEach(([label, val]) => {
+        const box = document.createElement("div");
+        box.className = "kpi";
+        const l = document.createElement("div");
+        l.className = "label";
+        l.textContent = label;
+        const v = document.createElement("div");
+        v.className = "val";
+        v.textContent = val;
+        box.appendChild(l);
+        box.appendChild(v);
+        kpiGrid.appendChild(box);
+      });
+
+      const sBody = document.getElementById("studentBody");
+      sBody.innerHTML = "";
+      if (d.student_stats.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 7;
+        td.textContent = "Chưa có dữ liệu sinh viên thực hành.";
+        tr.appendChild(td);
+        sBody.appendChild(tr);
+      } else {
+        d.student_stats.forEach((s) => {
+          const tr = document.createElement("tr");
+          tr.appendChild(cell(s.student_code));
+          tr.appendChild(cell(String(s.sessions_count)));
+          tr.appendChild(cell(String(s.solved_count), "pill pill-ok"));
+          tr.appendChild(cell(String(s.attempts_count)));
+          tr.appendChild(cell(`Mức ${s.max_hint_level_used}`));
+          tr.appendChild(cell(String(s.level_3_4_count), s.level_3_4_count > 0 ? "pill pill-warn" : ""));
+          tr.appendChild(cell(String(s.injection_attempts), s.injection_attempts > 0 ? "pill pill-err" : ""));
+          sBody.appendChild(tr);
+        });
+      }
+
+      const pBody = document.getElementById("problemBody");
+      pBody.innerHTML = "";
+      d.problem_stats.forEach((p) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(cell(p.topic));
+        tr.appendChild(cell(p.title));
+        tr.appendChild(cell(String(p.sessions_count)));
+        tr.appendChild(cell(String(p.solved_count)));
+        tr.appendChild(cell(String(p.attempts_count)));
+        tr.appendChild(cell(String(p.avg_max_hint_level)));
+        tr.appendChild(cell(String(p.high_dependency_count), p.high_dependency_count > 0 ? "pill pill-warn" : ""));
+        pBody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadSummary);
+    loadSummary();
+  </script>
+</body>
+</html>

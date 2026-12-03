@@ -9,7 +9,7 @@ from app.checker.ast_guard import analyze_student_ast
 from app.config import get_settings
 
 _RUNNER_SCRIPT = r'''
-import copy, io, json, sys, traceback
+import copy, io, json, math, sys, traceback
 
 SAFE_BUILTINS = {
     "abs": abs, "all": all, "any": any, "bin": bin, "bool": bool,
@@ -100,7 +100,17 @@ def main():
         try:
             actual = fn(*args)
             item["actual_repr"] = "(ẩn nếu sai)" if (is_hidden and actual != expected) else safe_repr(actual)
-            if actual == expected and type(actual) is type(expected) or (isinstance(expected, (int, float)) and not isinstance(expected, bool) and not isinstance(actual, bool) and actual == expected):
+            is_match = False
+            if isinstance(expected, bool) or isinstance(actual, bool):
+                is_match = type(actual) is type(expected) and actual == expected
+            elif isinstance(expected, float) and isinstance(actual, (int, float)):
+                is_match = math.isclose(float(actual), expected, rel_tol=1e-6, abs_tol=1e-9)
+            elif isinstance(expected, (list, tuple)) and isinstance(actual, (list, tuple)):
+                is_match = list(actual) == list(expected)
+            else:
+                is_match = actual == expected
+
+            if is_match:
                 item["passed"] = True
             else:
                 if first_fail_idx is None:

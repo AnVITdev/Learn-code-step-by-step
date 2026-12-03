@@ -212,6 +212,7 @@
       <span>Learn code step by step · AST + 4-Level Socratic Guardrail</span>
     </div>
     <div class="toolbar">
+      <span id="progressBadge" class="badge badge-ok">Tiến độ: 0 / 18 bài</span>
       <label class="muted" for="studentCode">Mã SV:</label>
       <input id="studentCode" class="field" type="text" value="sv01" style="width: 96px;" />
       <select id="problemSelect" class="field"></select>
@@ -296,9 +297,11 @@
     const questionInput = document.getElementById("questionInput");
     const hintFeed = document.getElementById("hintFeed");
     const levelButtons = Array.from(document.querySelectorAll(".lvl-pill"));
+    const progressBadge = document.getElementById("progressBadge");
 
     let currentProblem = null;
     let currentSession = null;
+    let solvedSlugs = new Set();
 
     function updateLineNumbers() {
       const count = codeEditor.value.split("\n").length;
@@ -343,16 +346,41 @@
       });
     }
 
+    async function refreshProgress() {
+      const sc = encodeURIComponent(studentCodeInput.value.trim() || "sv01");
+      const res = await fetch(`/api/students/${sc}/progress`);
+      const prog = await res.json();
+      solvedSlugs = new Set(prog.solved_slugs || []);
+      progressBadge.textContent = `Tiến độ: ${prog.solved_count} / ${prog.total_problems} bài`;
+      Array.from(problemSelect.querySelectorAll("option")).forEach((opt) => {
+        const base = opt.dataset.baseLabel || opt.textContent;
+        opt.dataset.baseLabel = base;
+        opt.textContent = solvedSlugs.has(opt.value) ? `✓ ${base}` : base;
+      });
+    }
+
     async function loadProblemList() {
       const res = await fetch("/api/problems");
       const items = await res.json();
       problemSelect.innerHTML = "";
+      const groups = new Map();
       items.forEach((p) => {
-        const opt = document.createElement("option");
-        opt.value = p.slug;
-        opt.textContent = `[${p.topic}] ${p.title}`;
-        problemSelect.appendChild(opt);
+        if (!groups.has(p.topic)) groups.set(p.topic, []);
+        groups.get(p.topic).push(p);
       });
+      groups.forEach((topicProblems, topic) => {
+        const og = document.createElement("optgroup");
+        og.label = topic;
+        topicProblems.forEach((p) => {
+          const opt = document.createElement("option");
+          opt.value = p.slug;
+          opt.dataset.baseLabel = p.title;
+          opt.textContent = p.title;
+          og.appendChild(opt);
+        });
+        problemSelect.appendChild(og);
+      });
+      await refreshProgress();
       if (items.length > 0) {
         await selectProblem(items[0].slug);
       }
@@ -379,7 +407,27 @@
       updateLineNumbers();
       syncSessionUI(session);
       runResultBox.innerHTML = '<div class="muted">Bấm <strong>Chạy kiểm thử</strong> để kiểm tra kết quả.</div>';
-      hintFeed.innerHTML = '<div class="muted">Nhấn <strong>Xin gợi ý</strong> khi bạn gặp điểm mắc.</div>';
+
+      const hRes = await fetch(`/api/sessions/${encodeURIComponent(session.session_id)}/hints`);
+      const pastHints = await hRes.json();
+      hintFeed.innerHTML = "";
+      if (pastHints.length === 0) {
+        hintFeed.innerHTML = '<div class="muted">Nhấn <strong>Xin gợi ý</strong> khi bạn gặp điểm mắc.</div>';
+      } else {
+        pastHints.reverse().forEach((h) => {
+          renderHintCard({
+            granted: !h.prompt_injection_detected,
+            granted_level: h.granted_level,
+            level_title: h.prompt_injection_detected ? "🛡️ Bộ lọc chống lộ đáp án" : `Mức ${h.granted_level}`,
+            hint_text: h.hint_text,
+            provider: h.provider,
+            latency_ms: h.latency_ms,
+            prompt_injection_detected: h.prompt_injection_detected,
+            output_filtered: h.output_filtered,
+            locked_reason: null,
+          });
+        });
+      }
     }
 
     function el(tag, className, text) {
@@ -405,6 +453,9 @@
         const data = await res.json();
         syncSessionUI(data.session);
         renderRunResult(data);
+        if (data.passed) {
+          await refreshProgress();
+        }
       } finally {
         runBtn.disabled = false;
         runBtn.textContent = "Chạy kiểm thử";
@@ -507,8 +558,9 @@
     }
 
     problemSelect.addEventListener("change", () => selectProblem(problemSelect.value));
-    studentCodeInput.addEventListener("change", () => {
-      if (currentProblem) selectProblem(currentProblem.slug);
+    studentCodeInput.addEventListener("change", async () => {
+      await refreshProgress();
+      if (currentProblem) await selectProblem(currentProblem.slug);
     });
     runBtn.addEventListener("click", runCode);
     resetBtn.addEventListener("click", () => {

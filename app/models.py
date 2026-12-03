@@ -162,3 +162,57 @@ class HintResponse(BaseModel):
     output_filtered: bool
     locked_reason: str | None = None
     session: SessionStateResponse
+
+
+class HintLogItem(BaseModel):
+    granted_level: int
+    requested_level: int
+    student_question: str
+    prompt_injection_detected: bool
+    output_filtered: bool
+    provider: str
+    latency_ms: int
+    hint_text: str
+    created_at: datetime
+
+
+class StudentProgressResponse(BaseModel):
+    student_code: str
+    solved_slugs: list[str]
+    solved_count: int
+    total_problems: int
+
+
+class ProblemStatsItem(BaseModel):
+    slug: str
+    topic: str
+    title: str
+    sessions_count: int
+    solved_count: int
+    attempts_count: int
+    avg_max_hint_level: float
+    high_dependency_count: int
+
+
+class StudentStatsItem(BaseModel):
+    student_code: str
+    sessions_count: int
+    solved_count: int
+    attempts_count: int
+    max_hint_level_used: int
+    level_3_4_count: int
+    injection_attempts: int
+
+
+class DashboardSummaryResponse(BaseModel):
+    total_problems: int
+    total_sessions: int
+    solved_sessions: int
+    solve_rate_pct: float
+    total_attempts: int
+    total_hints: int
+    avg_hint_latency_ms: float
+    injection_blocked_count: int
+    output_filtered_count: int
+    problem_stats: list[ProblemStatsItem]
+    student_stats: list[StudentStatsItem]
