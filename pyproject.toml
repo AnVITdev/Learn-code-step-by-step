@@ -1,0 +1,30 @@
+[project]
+name = "stepwise"
+version = "0.1.0"
+description = "Learn code step by step - Socratic Python coding workspace with deterministic AST verification and 4-tier anti-leak AI tutor"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi[standard]>=0.115.0",
+    "google-genai>=3.5.0",
+    "httpx>=0.27.0",
+    "jinja2>=3.1.4",
+    "python-dotenv>=1.0.0",
+    "sqlmodel>=0.0.45",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[tool.fastapi]
+entrypoint = "app.main:app"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
