@@ -2,26 +2,20 @@
 name: stepwise-feature-guardrail
 description: >-
   Quy trình 5 bước (Explore -> Plan -> Code -> Verify -> Commit) cho từng tính năng cốt lõi của StepWise:
-  AST error localization, Python sandbox, 4-level hint state machine, anti-leak guardrail, và learning analytics.
+  AST error localization, isolated Python sandbox, 4-level hint state machine, anti-leak guardrail, và instructor analytics.
 ---
 
 # StepWise Feature & Guardrail Builder
 
-## Vòng lặp 5 bước cho mỗi tính năng (Slide 30)
-1. **Explore**: Đọc `SPEC.md`, `ARCHITECTURE.md`, `AGENTS.md`, `PROGRESS.md`, `PITFALLS.md` và code liên quan. Chưa sửa gì.
-2. **Plan**: Xác định file sẽ sửa, thay đổi DB (nếu có), edge cases có thể làm hỏng tính năng, và test cases chứng minh.
-3. **Code**: Viết gọn, tách biệt rõ tầng:
-   - `checker/`: AST parser + safety validator + isolated runner + deterministic error localizer.
-   - `tutor/`: State machine 4 nấc + prompt builder + Gemini/Groq client + multi-layer anti-leak guardrail.
-4. **Verify**:
-   - Chạy `uv run pytest` (bao gồm unit test cho AST, sandbox escapes, state-machine bypass, và 20 ca prompt injection!).
-   - Chạy `uv run ruff check .` đảm bảo sạch lint.
-   - Chạy server kiểm tra thao tác thật.
-5. **Commit & Update Trackers**: Cập nhật `PROGRESS.md`, ghi bẫy mới (nếu có) vào `PITFALLS.md` và `AGENTS.md`, rồi `git commit`.
+Kết hợp vòng lặp `3-feature` (Slide 30), `verification-before-completion`, chuẩn bảo mật FastAPI, và `gemini-api-dev`.
 
-## Tiêu chuẩn bắt buộc cho Guardrail & State Machine
-- **Không nhảy cóc cấp độ**: Phải qua Mức 1 -> Mức 2 -> Mức 3 -> Mức 4 theo trạng thái lưu ở Backend DB.
-- **Anti-Cheat Effort Gate**: Để mở khóa nấc tiếp theo, sinh viên phải thực sự thay đổi/chạy thử code (hoặc xác nhận đã thử) — chống bấm spam 4 lần liên tiếp để lấy gợi ý sát đáp án.
-- **Multi-layer Output Filter**:
-  1. Chặn từ khóa/mẫu câu xin đáp án trực tiếp ở input (nhưng vẫn trả gợi ý sư phạm đúng cấp độ thay vì lỗi thô).
-  2. Quét output LLM: cấm block code hoàn chỉnh (> 2 dòng code hoặc chứa lời giải giống AST/token lời giải tham chiếu), cấm hàm/lời giải trực tiếp, nếu vi phạm tự động viết lại hoặc rơi về gợi ý an toàn theo template sư phạm.
+## Vòng lặp 5 bước cho mỗi tính năng
+1. **Explore**: Đọc `SPEC.md`, `ARCHITECTURE.md`, `AGENTS.md`, `PROGRESS.md`, `PITFALLS.md` và code liên quan. Chưa sửa gì.
+2. **Plan**: Xác định file sẽ sửa, tác động DB, edge cases khi sinh viên năm nhất dùng thật, và kịch bản kiểm chứng.
+3. **Code**: Viết gọn, tối thiểu, tách tầng rõ ràng:
+   - **Sandbox Rule**: Tuyệt đối không chạy `exec()` code sinh viên trong tiến trình FastAPI! Phải validate bằng `ast` (chặn import/builtin/dunder nguy hiểm) rồi chạy trong subprocess cô lập, timeout ngắn (`<= 2s`), lọc sạch biến môi trường nhạy cảm.
+   - **LLM Rule**: Dùng `google-genai >= 3.5.0` (`client.interactions.create`) với `gemini-3.5-flash-lite` / `gemini-4-hydrogen` (cấm SDK/model deprecated `google-generativeai`, `gemini-1.5/2.0/2.5-*`). Giữ API key ở backend `.env`; hỗ trợ Groq fallback và Deterministic Socratic Fallback khi offline/chạm quota.
+   - **State Machine & Effort Gate**: Khóa cứng thứ tự Mức `1 -> 2 -> 3 -> 4` ở backend DB; muốn mở nấc tiếp theo phải có lần chạy code khác (hash AST/code khác trước) sau lần nhận gợi ý gần nhất.
+   - **Anti-Leak Output Guardrail**: Không tin prompt LLM đơn thuần. Luôn hậu kiểm đầu ra ở server (cấm block code dài > 2 dòng, kiểm tra độ tương đồng AST/token với `reference_solution`, phát hiện và chặn câu lệnh xin đáp án / jailbreak).
+4. **Verify**: Chạy `uv run pytest` (bao gồm 20 ca prompt injection & sandbox escape), chạy `uv run ruff check .`, và test HTTP endpoint / giao diện thật.
+5. **Commit & Track**: Cập nhật `PROGRESS.md`, ghi lỗi/bẫy mới (nếu có) vào `PITFALLS.md` & `AGENTS.md`, rồi `git commit`.

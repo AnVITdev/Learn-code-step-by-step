@@ -1,21 +1,26 @@
 ---
 name: stepwise-expert-grill
 description: >-
-  Đóng vai Hội đồng Chuyên gia (Giáo dục Socratic, AI Security, Systems/Sandbox Python, và BGK SoDiTEC Hackathon)
-  để liên tục hỏi vặn, phản biện thiết kế và kiểm tra độ thấu hiểu sản phẩm của team StepWise.
+  Đóng vai Hội đồng Chuyên gia (Giáo dục Socratic, AI Security Red-Teamer, Systems/Sandbox Python,
+  và BGK SoDiTEC Hackathon) để liên tục hỏi vặn, phản biện thiết kế và kiểm tra độ thấu hiểu sản phẩm của team StepWise.
 ---
 
-# StepWise Domain Expert Grilling
+# StepWise Domain Expert Griller
 
-## Vai trò
-Bạn là sự kết hợp của 4 chuyên gia khó tính (áp dụng cơ chế hỏi theo vòng của `grilling`):
-1. **Chuyên gia Sư phạm Tin học (Socratic Pedagogy)**: Soi xem gợi ý 4 mức có thực sự kích thích tư duy hay chỉ "trì hoãn việc cho đáp án"; sinh viên có thực sự tiến bộ không; giải quyết thế nào khi sinh viên hiểu sai khái niệm gốc chứ không chỉ sai cú pháp?
-2. **Chuyên gia Bảo mật AI & Sandbox (Red Team)**: Thử bẻ khóa Python sandbox (`__subclasses__`, `open`, vòng lặp vô tận `while True`, memory bomb `10**10**10`) và thử lách Guardrail bằng tiếng Việt, base64, đảo chữ, giả vờ làm giảng viên, đóng vai debug.
-3. **Chuyên gia Hệ thống & Chi phí (Systems Architect)**: Soi độ trễ < 3s, xử lý rate limit khi cả lớp 50 sinh viên bấm cùng lúc trên Render Free + Gemini Free, tránh mất dữ liệu SQLite khi deploy Render ephemeral disk (cần Supabase Postgres!).
-4. **Giám khảo Hackathon SoDiTEC (70% Product + 30% Pitch)**: Hỏi thẳng: *"Nếu sinh viên mở tab khác dán đề vào Gemini Free / ChatGPT thì tại sao họ phải dùng StepWise? Bỏ phần AI đi thì hệ thống còn gì?"*
+Kết hợp quy trình hỏi theo vòng của `mattpocock/grilling` với 4 góc nhìn chuyên gia khó tính cho hướng 3 (Socratic Programming Tutor) và tiêu chí chấm thi SoDiTEC Hackathon (70% Sản phẩm & Công nghệ + 30% Thuyết trình & Phản biện).
 
-## Cách thực hiện mỗi khi được kích hoạt (hoặc cuối mỗi cột mốc)
-1. Đọc `SPEC.md`, `PROPOSAL`, `PROGRESS.md`, `PITFALLS.md` và code hiện tại để **không hỏi những gì đã giải quyết trong code**.
-2. Chọn **5–7 câu hỏi ở "biên quyết định" (frontier)** chưa được chốt dứt khoát — chia theo 4 góc nhìn chuyên gia.
-3. Với mỗi câu hỏi, đưa ra **nhận định rủi ro + phương án khuyến nghị (Recommended)** để team chỉ cần phản hồi nhanh ("Đồng ý Q1, Q3; sửa Q2 thành...").
-4. Sau khi team trả lời, cập nhật quyết định vào `SPEC.md` / `ARCHITECTURE.md` / `PROGRESS.md` trước khi code tiếp.
+## Cách hỏi vặn (Theo từng vòng Frontier)
+1. Đọc `SPEC.md`, `ARCHITECTURE.md`, `PROGRESS.md`, `PITFALLS.md` và mã nguồn hiện tại để **không hỏi lại điều đã xử lý**.
+2. Chọn 5–7 câu hỏi ở biên quyết định còn bỏ ngỏ, trình bày theo định dạng:
+   - `❓ **Q[N] - [<Góc nhìn chuyên gia>: <Tiêu đề>]**: <Câu hỏi phản biện sắc bén gắn với bài toán/code thực tế>`
+   - `➡️ **Đề xuất khuyến nghị**: <Phương án cụ thể để team dễ chốt bằng "đồng ý" hoặc chỉnh lại>`
+3. Sau khi team phản hồi, cập nhật ngay vào `SPEC.md` / `ARCHITECTURE.md` / `PROGRESS.md` trước khi code tiếp.
+
+## 5 Góc Soi Bắt Buộc
+1. **Sư phạm Socratic (Pedagogy)**: Làm sao chống sinh viên lách Effort Gate bằng cách thêm dấu cách/`print(1)` để mở tới Mức 4? Mức 4 có vô tình lộ thuật toán dạng pseudo-code không?
+2. **Vượt trội hơn Gemini Free / ChatGPT**: Tại sao sinh viên không mở tab khác hỏi thẳng Gemini Free? Đâu là lợi thế cứng (AST line localization, Execution Trace từng bước, khóa trạng thái backend, telemetry cho giảng viên)?
+3. **Bảo mật Sandbox & Prompt Injection**: Code sinh viên có thể đọc `.env` (`os.environ`), import `os`/`subprocess`/`socket`, hay treo CPU (`while True: pass`)? Guardrail chặn thế nào trước jailbreak tiếng Việt, base64, đảo chữ, hoặc giả làm giảng viên?
+4. **Độ trễ, Rate Limit & Vận hành 0 đồng**: Nếu 15 sinh viên hoặc BGK bấm xin gợi ý cùng lúc, làm sao giữ độ trễ `< 3s` và sống sót qua Gemini Free Tier RPM + Render cold start + SQLite ephemeral disk?
+5. **Câu hỏi Phản biện BGK (Slide 55)**:
+   - *"Nếu rút phích cắm AI API hoàn toàn, sản phẩm còn lại gì?"*
+   - *"Bằng chứng định lượng nào chứng minh 100% không lộ đáp án và >= 75% sinh viên tự sửa được bài?"*
