@@ -11,8 +11,8 @@
 | Viết `SPEC.md` (4 mục chuẩn) | `0-spec` | ✅ Hoàn thành | Chốt Người dùng, Luồng chính (+ Step Trace & Effort-Gating), Dữ liệu, Không làm |
 | Thiết kế Kiến trúc & So sánh 2 Stack (`ARCHITECTURE.md`) | `0-spec` | ✅ Hoàn thành | Sơ đồ text 6 bước, 3 bảng DB, 8 endpoints, so sánh 2 stack chọn FastAPI API-first |
 | Khởi tạo Repo, `AGENTS.md`, `uv`, `.gitignore` | `1-init` | ✅ Hoàn thành | Đã tạo `pyproject.toml`, `.gitignore`, `.env.example`, `AGENTS.md`, `uv sync` & `git init` (tag `1-init`) |
-| Chạy thông luồng chính (Walking Skeleton) | `2-skeleton` | 🔄 Đang làm | Xây dựng lõi AST/Sandbox + State Machine 4 nấc + Guardrail + API + Giao diện 2 cột chạy thông luồng chính (Hạn Proposal GĐ1: 3/12–6/12) |
-| Xây dựng tính năng cốt lõi & Kiểm thử | `3-feature` | ⏳ Chờ | Bộ 18 bài tập 6 chủ đề, AST/Sandbox + Step Trace, State Machine 4 nấc + Effort-Gating, Guardrail 20 ca, Learning Log & Dashboard giảng viên |
+| Chạy thông luồng chính (Walking Skeleton) | `2-skeleton` | ✅ Hoàn thành | Đã nối thông Workspace 2 cột ↔ FastAPI ↔ AST/Sandbox/Trace ↔ State Machine 4 nấc + Effort Gate ↔ Gemini/Groq/Fallback + Guardrail ↔ SQLite. `pytest` 1/1 pass, `ruff` sạch, server HTTP 200 OK (tag `2-skeleton`) |
+| Xây dựng tính năng cốt lõi & Kiểm thử | `3-feature` | 🔄 Đang làm | Mở rộng đủ 18 bài tập 6 chủ đề, nâng cấp Guardrail + bộ 20 ca Red-Team, Dashboard Giảng viên `/dashboard`, progress bar sinh viên |
 | Kiểm thử người dùng thật & Red-team (17/12–20/12) | `4-user-test` | ⏳ Kế hoạch | 20 câu prompt injection, 20 ca lỗi biên, 10–15 sinh viên |
 | Rà soát, hoàn thiện & Pitching Day (24/12/2026) | `5-demo` | ⏳ Kế hoạch | Deploy thật + quay video demo 3 tình huống |
 

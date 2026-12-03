@@ -54,3 +54,16 @@
 ### [PIT-007] Lưu dữ liệu vào SQLite trên Render Free có thể mất sau khi restart
 - **Phát hiện sớm khi thiết kế**: Render Free sử dụng ephemeral filesystem; mỗi lần spin down/redeploy file `.db` cục bộ bị reset.
 - **Cách phòng tránh**: Dùng SQLModel tách lớp Database URL qua biến môi trường `DATABASE_URL`: local dev chạy SQLite nhanh gọn, khi deploy Render trỏ thẳng `DATABASE_URL` sang PostgreSQL miễn phí của Supabase.
+
+### [PIT-009] Tham số `temperature` bị bỏ qua / cảnh báo deprecated trên Gemini 3.6+ / Gemini 4
+- **Gặp ở bước**: Đọc tài liệu chính thức `gemini-api-guides/text-generation.md` qua Gemini Docs MCP khi code `llm_router.py`.
+- **Hiện tượng**: Gemini 4 và Gemini 3.6+ bỏ qua `temperature`, `top_p`, `top_k` và trả warning header nếu truyền vào `generation_config`.
+- **Cách phòng tránh**: Chỉ truyền `max_output_tokens` (hoặc `thinking_level`) trong `generation_config` khi gọi `client.interactions.create(...)`.
+
+### [PIT-010] Lỗi `BLE001` (blind `except Exception`) và `PLW1510` (thiếu `check=`) khi chạy Ruff
+- **Gặp ở bước**: Chạy `uv run ruff check .` trên mã nguồn `2-skeleton`.
+- **Cách phòng tránh**: Bắt rõ lớp ngoại lệ cụ thể (`APIError`, `httpx.HTTPError`, `ValueError`...) kèm `logger.warning`, và luôn ghi rõ `check=False` khi dùng `subprocess.run` trong sandbox.
+
+### [PIT-011] Lỗi so sánh `bool` vs `int` và sai số `float` khi chấm test case Python
+- **Phát hiện khi rà code `sandbox.py`**: Trong Python `True == 1` và `False == 0` là `True`; ngoài ra phép tính `float` có sai số dấu phẩy động (`0.1 + 0.2 != 0.3`).
+- **Cách phòng tránh**: Kiểm tra chặt `type(actual) is type(expected)` cho `bool` trước khi kiểm tra giá trị, và dùng `math.isclose` cho kết quả kiểu `float`.

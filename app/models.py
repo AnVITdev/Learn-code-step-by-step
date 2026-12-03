@@ -1,0 +1,164 @@
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+
+from pydantic import BaseModel
+from sqlmodel import Field, SQLModel
+
+
+class Problem(SQLModel, table=True):
+    """Python practice problem stored in DB (hidden tests & reference solution stay server-side)."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    slug: str = Field(unique=True, index=True)
+    topic: str = Field(index=True)
+    title: str
+    difficulty: str = "Dễ"
+    description: str
+    function_name: str
+    starter_code: str
+    public_tests_json: str
+    hidden_tests_json: str
+    reference_solution: str
+    common_errors_json: str = "[]"
+
+
+class PracticeSession(SQLModel, table=True):
+    """Tracks one student's progress and 4-level hint state on a single problem."""
+
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    student_code: str = Field(index=True)
+    problem_id: int = Field(foreign_key="problem.id", index=True)
+    current_hint_level: int = Field(default=0)
+    last_hint_code_hash: str | None = Field(default=None)
+    attempts_since_last_hint: int = Field(default=0)
+    solved: bool = Field(default=False)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class SubmissionAttempt(SQLModel, table=True):
+    """Records each code check/run for deterministic trace, Effort Gate, and analytics."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    session_id: str = Field(foreign_key="practicesession.id", index=True)
+    code: str
+    code_hash: str
+    passed: bool
+    passed_count: int
+    total_count: int
+    error_type: str | None = None
+    error_line: int | None = None
+    error_detail: str = ""
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class HintLog(SQLModel, table=True):
+    """Records every hint request, provider, latency, and guardrail events."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    session_id: str = Field(foreign_key="practicesession.id", index=True)
+    requested_level: int
+    granted_level: int
+    student_question: str = ""
+    prompt_injection_detected: bool = False
+    output_filtered: bool = False
+    provider: str = "deterministic"
+    latency_ms: int = 0
+    hint_text: str = ""
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+# --- Public API Schemas (Never expose hidden_tests or reference_solution!) ---
+
+
+class PublicTestCase(BaseModel):
+    args: list
+    expected: object
+    note: str = ""
+
+
+class ProblemSummary(BaseModel):
+    id: int
+    slug: str
+    topic: str
+    title: str
+    difficulty: str
+
+
+class ProblemPublic(ProblemSummary):
+    description: str
+    function_name: str
+    starter_code: str
+    public_tests: list[PublicTestCase]
+
+
+class StartSessionRequest(BaseModel):
+    student_code: str = "sv01"
+    problem_slug: str
+
+
+class SessionStateResponse(BaseModel):
+    session_id: str
+    student_code: str
+    problem_slug: str
+    current_hint_level: int
+    attempts_since_last_hint: int
+    can_unlock_next_hint: bool
+    solved: bool
+    last_code: str
+
+
+class RunCodeRequest(BaseModel):
+    session_id: str
+    code: str
+
+
+class TestResultItem(BaseModel):
+    name: str
+    is_hidden: bool
+    passed: bool
+    input_repr: str = ""
+    expected_repr: str = ""
+    actual_repr: str = ""
+    error: str = ""
+
+
+class TraceStep(BaseModel):
+    line: int
+    locals_snapshot: dict[str, str]
+
+
+class RunCodeResponse(BaseModel):
+    passed: bool
+    passed_count: int
+    total_count: int
+    error_type: str | None = None
+    error_line: int | None = None
+    error_detail: str = ""
+    ast_hint: str = ""
+    stdout: str = ""
+    results: list[TestResultItem]
+    trace_steps: list[TraceStep]
+    session: SessionStateResponse
+
+
+class HintRequest(BaseModel):
+    session_id: str
+    target_level: int | None = None
+    question: str = ""
+
+
+class HintResponse(BaseModel):
+    granted: bool
+    granted_level: int
+    requested_level: int
+    level_title: str
+    hint_text: str
+    provider: str
+    latency_ms: int
+    prompt_injection_detected: bool
+    output_filtered: bool
+    locked_reason: str | None = None
+    session: SessionStateResponse

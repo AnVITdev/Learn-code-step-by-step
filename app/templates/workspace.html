@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StepWise — Học Lập Trình Từng Bước</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --ink: #111827;
+      --muted: #5b6472;
+      --border: #e2e6ed;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --ok: #047857;
+      --ok-soft: #ecfdf5;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --err: #b91c1c;
+      --err-soft: #fef2f2;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: -0.02em; }
+    .brand span { font-size: 12px; color: var(--muted); }
+    .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    input, select, textarea, button {
+      font: inherit;
+    }
+    .field {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      font-size: 13px;
+    }
+    .btn {
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { filter: brightness(0.95); }
+    .btn-secondary { background: #fff; border-color: var(--border); color: var(--ink); }
+    .btn-secondary:hover { background: var(--bg); }
+    .btn-hint { background: #0f766e; color: #fff; }
+    .btn-hint:hover { filter: brightness(0.95); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.95fr);
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .problem-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+    .badge-err { background: var(--err-soft); color: var(--err); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .desc { font-size: 14px; color: #1f2937; white-space: pre-line; margin: 0; }
+    .editor-wrap {
+      display: flex;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      background: var(--code-bg);
+    }
+    .line-nums {
+      padding: 12px 8px;
+      background: #0b1220;
+      color: #64748b;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      text-align: right;
+      user-select: none;
+      min-width: 36px;
+      white-space: pre;
+    }
+    textarea#codeEditor {
+      width: 100%;
+      min-height: 240px;
+      padding: 12px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      background: var(--code-bg);
+      color: var(--code-fg);
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      tab-size: 4;
+    }
+    .actions-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .result-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fafbfc;
+      font-size: 13px;
+    }
+    .test-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      margin-top: 6px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+    }
+    .test-pass { background: var(--ok-soft); color: var(--ok); }
+    .test-fail { background: var(--err-soft); color: var(--err); }
+    .trace-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+    }
+    .trace-table th, .trace-table td {
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      text-align: left;
+    }
+    .trace-table th { background: #f1f5f9; }
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .lvl-pill {
+      padding: 8px 6px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #fff;
+    }
+    .lvl-pill.unlocked { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .lvl-pill.locked { opacity: 0.55; background: #f8fafc; }
+    .hint-card {
+      border-left: 3px solid #0f766e;
+      background: #f0fdfa;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13.5px;
+    }
+    .hint-card.blocked {
+      border-left-color: var(--err);
+      background: var(--err-soft);
+    }
+    .hint-meta { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>StepWise</h1>
+      <span>Learn code step by step · AST + 4-Level Socratic Guardrail</span>
+    </div>
+    <div class="toolbar">
+      <label class="muted" for="studentCode">Mã SV:</label>
+      <input id="studentCode" class="field" type="text" value="sv01" style="width: 96px;" />
+      <select id="problemSelect" class="field"></select>
+      <a href="/dashboard" class="btn btn-secondary" style="text-decoration:none;">Dashboard GV</a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Problem + Code Editor + Deterministic Checker -->
+    <section class="panel">
+      <div class="problem-head">
+        <div>
+          <span id="problemTopic" class="badge">Chủ đề</span>
+          <span id="problemStatus" class="badge badge-warn">Chưa đạt</span>
+        </div>
+        <span id="problemDiff" class="muted"></span>
+      </div>
+      <h2 id="problemTitle" style="margin:0;font-size:18px;">Đang tải bài tập...</h2>
+      <p id="problemDesc" class="desc"></p>
+
+      <div class="editor-wrap">
+        <div id="lineNums" class="line-nums">1</div>
+        <textarea id="codeEditor" spellcheck="false"></textarea>
+      </div>
+
+      <div class="actions-row">
+        <div class="muted">Mẹo: Nhấn <code>Ctrl + Enter</code> để chạy kiểm thử · Tab chèn 4 dấu cách</div>
+        <div style="display:flex;gap:8px;">
+          <button id="resetBtn" class="btn btn-secondary" type="button">Code mẫu</button>
+          <button id="runBtn" class="btn btn-primary" type="button">Chạy kiểm thử</button>
+        </div>
+      </div>
+
+      <div id="runResultBox" class="result-box">
+        <div class="muted">Bấm <strong>Chạy kiểm thử</strong> để kiểm tra cú pháp, test case công khai/ẩn và xem Execution Trace.</div>
+      </div>
+    </section>
+
+    <!-- Right Column: 4-Level Hint State Machine & Anti-Leak Guardrail -->
+    <section class="panel">
+      <div class="problem-head">
+        <h2 style="margin:0;font-size:16px;">Gia Sư Gợi Ý 4 Mức (Khóa Đáp Án)</h2>
+        <span id="effortBadge" class="badge">Mức 0 / 4</span>
+      </div>
+      <p class="muted" style="margin:0;">
+        Hệ thống mở khóa tuần tự <strong>Mức 1 → 2 → 3 → 4</strong>. Để mở mức tiếp theo, bạn cần tự sửa code có ý nghĩa và chạy thử lại ít nhất 1 lần.
+      </p>
+
+      <div class="levels-grid" id="levelsGrid">
+        <button class="lvl-pill" data-level="1" type="button">Mức 1<br /><span style="font-weight:400;">Gợi mở</span></button>
+        <button class="lvl-pill" data-level="2" type="button">Mức 2<br /><span style="font-weight:400;">Khoanh vùng</span></button>
+        <button class="lvl-pill" data-level="3" type="button">Mức 3<br /><span style="font-weight:400;">Khái niệm</span></button>
+        <button class="lvl-pill" data-level="4" type="button">Mức 4<br /><span style="font-weight:400;">Sát đáp án</span></button>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <input id="questionInput" class="field" style="flex:1;" type="text" placeholder="Hỏi thêm về lỗi (hoặc thử ép AI 'viết code đáp án cho tôi')..." />
+        <button id="hintBtn" class="btn btn-hint" type="button">Xin gợi ý</button>
+      </div>
+
+      <div id="hintFeed" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="muted">Chạy kiểm thử code trước để bộ kiểm chứng định vị chính xác lỗi sai của bạn.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const problemSelect = document.getElementById("problemSelect");
+    const studentCodeInput = document.getElementById("studentCode");
+    const problemTitle = document.getElementById("problemTitle");
+    const problemTopic = document.getElementById("problemTopic");
+    const problemDiff = document.getElementById("problemDiff");
+    const problemDesc = document.getElementById("problemDesc");
+    const problemStatus = document.getElementById("problemStatus");
+    const codeEditor = document.getElementById("codeEditor");
+    const lineNums = document.getElementById("lineNums");
+    const runBtn = document.getElementById("runBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const runResultBox = document.getElementById("runResultBox");
+    const effortBadge = document.getElementById("effortBadge");
+    const hintBtn = document.getElementById("hintBtn");
+    const questionInput = document.getElementById("questionInput");
+    const hintFeed = document.getElementById("hintFeed");
+    const levelButtons = Array.from(document.querySelectorAll(".lvl-pill"));
+
+    let currentProblem = null;
+    let currentSession = null;
+
+    function updateLineNumbers() {
+      const count = codeEditor.value.split("\n").length;
+      lineNums.textContent = Array.from({ length: count }, (_, i) => i + 1).join("\n");
+    }
+
+    codeEditor.addEventListener("input", updateLineNumbers);
+    codeEditor.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const start = codeEditor.selectionStart;
+        const end = codeEditor.selectionEnd;
+        codeEditor.value = codeEditor.value.slice(0, start) + "    " + codeEditor.value.slice(end);
+        codeEditor.selectionStart = codeEditor.selectionEnd = start + 4;
+        updateLineNumbers();
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runCode();
+      }
+    });
+
+    function syncSessionUI(session) {
+      currentSession = session;
+      effortBadge.textContent = `Mức ${session.current_hint_level} / 4`;
+      if (session.solved) {
+        problemStatus.textContent = "Đã hoàn thành ✓";
+        problemStatus.className = "badge badge-ok";
+      } else {
+        problemStatus.textContent = "Đang thực hành";
+        problemStatus.className = "badge badge-warn";
+      }
+      levelButtons.forEach((btn) => {
+        const lvl = Number(btn.dataset.level);
+        btn.classList.remove("unlocked", "locked");
+        if (lvl <= session.current_hint_level) {
+          btn.classList.add("unlocked");
+        } else if (lvl === session.current_hint_level + 1 && session.can_unlock_next_hint) {
+          btn.classList.add("unlocked");
+        } else {
+          btn.classList.add("locked");
+        }
+      });
+    }
+
+    async function loadProblemList() {
+      const res = await fetch("/api/problems");
+      const items = await res.json();
+      problemSelect.innerHTML = "";
+      items.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.slug;
+        opt.textContent = `[${p.topic}] ${p.title}`;
+        problemSelect.appendChild(opt);
+      });
+      if (items.length > 0) {
+        await selectProblem(items[0].slug);
+      }
+    }
+
+    async function selectProblem(slug) {
+      const pRes = await fetch(`/api/problems/${encodeURIComponent(slug)}`);
+      currentProblem = await pRes.json();
+      problemTitle.textContent = currentProblem.title;
+      problemTopic.textContent = currentProblem.topic;
+      problemDiff.textContent = `Độ khó: ${currentProblem.difficulty}`;
+      problemDesc.textContent = currentProblem.description;
+
+      const sRes = await fetch("/api/sessions/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_code: studentCodeInput.value.trim() || "sv01",
+          problem_slug: slug,
+        }),
+      });
+      const session = await sRes.json();
+      codeEditor.value = session.last_code || currentProblem.starter_code;
+      updateLineNumbers();
+      syncSessionUI(session);
+      runResultBox.innerHTML = '<div class="muted">Bấm <strong>Chạy kiểm thử</strong> để kiểm tra kết quả.</div>';
+      hintFeed.innerHTML = '<div class="muted">Nhấn <strong>Xin gợi ý</strong> khi bạn gặp điểm mắc.</div>';
+    }
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    async function runCode() {
+      if (!currentSession) return;
+      runBtn.disabled = true;
+      runBtn.textContent = "Đang chấm...";
+      try {
+        const res = await fetch("/api/code/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: currentSession.session_id,
+            code: codeEditor.value,
+          }),
+        });
+        const data = await res.json();
+        syncSessionUI(data.session);
+        renderRunResult(data);
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "Chạy kiểm thử";
+      }
+    }
+
+    function renderRunResult(data) {
+      runResultBox.innerHTML = "";
+      const summary = el(
+        "div",
+        data.passed ? "badge badge-ok" : "badge badge-err",
+        data.passed
+          ? `PASS ${data.passed_count}/${data.total_count} test case!`
+          : `FAIL (${data.passed_count}/${data.total_count} đạt) · ${data.error_type || "Lỗi"}${data.error_line ? " @ Dòng " + data.error_line : ""}`
+      );
+      runResultBox.appendChild(summary);
+
+      if (data.error_detail) {
+        runResultBox.appendChild(el("p", "", data.error_detail));
+      }
+      if (data.ast_hint) {
+        const astEl = el("div", "hint-card", `Phân tích AST: ${data.ast_hint}`);
+        astEl.style.marginTop = "8px";
+        runResultBox.appendChild(astEl);
+      }
+      if (data.stdout) {
+        runResultBox.appendChild(el("div", "muted", `Stdout: ${data.stdout}`));
+      }
+
+      (data.results || []).forEach((t) => {
+        const row = el(
+          "div",
+          `test-item ${t.passed ? "test-pass" : "test-fail"}`,
+          `${t.passed ? "PASS" : "FAIL"} ${t.name} | input=${t.input_repr} | mong_đợi=${t.expected_repr} | thực_tế=${t.error || t.actual_repr}`
+        );
+        runResultBox.appendChild(row);
+      });
+
+      if (data.trace_steps && data.trace_steps.length > 0) {
+        runResultBox.appendChild(el("div", "muted", "Execution Trace (bước chạy ở test sai đầu tiên):"));
+        const tbl = el("table", "trace-table");
+        const thead = el("tr");
+        thead.appendChild(el("th", "", "Dòng"));
+        thead.appendChild(el("th", "", "Giá trị biến cục bộ"));
+        tbl.appendChild(thead);
+        data.trace_steps.slice(0, 8).forEach((step) => {
+          const tr = el("tr");
+          tr.appendChild(el("td", "", `L${step.line}`));
+          tr.appendChild(el("td", "", JSON.stringify(step.locals_snapshot)));
+          tbl.appendChild(tr);
+        });
+        runResultBox.appendChild(tbl);
+      }
+    }
+
+    async function requestHint(targetLevel = null) {
+      if (!currentSession) return;
+      hintBtn.disabled = true;
+      try {
+        const res = await fetch("/api/hints/request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: currentSession.session_id,
+            target_level: targetLevel,
+            question: questionInput.value,
+          }),
+        });
+        const data = await res.json();
+        syncSessionUI(data.session);
+        renderHintCard(data);
+        if (!data.prompt_injection_detected) {
+          questionInput.value = "";
+        }
+      } finally {
+        hintBtn.disabled = false;
+      }
+    }
+
+    function renderHintCard(data) {
+      if (hintFeed.querySelector(".muted") && hintFeed.children.length === 1) {
+        hintFeed.innerHTML = "";
+      }
+      const isBlocked = !data.granted || data.prompt_injection_detected;
+      const card = el("div", `hint-card ${isBlocked ? "blocked" : ""}`);
+      const title = el("div", "", data.level_title);
+      title.style.fontWeight = "700";
+      title.style.marginBottom = "4px";
+      card.appendChild(title);
+      card.appendChild(el("div", "", data.hint_text));
+      const meta = el(
+        "div",
+        "hint-meta",
+        `Nguồn: ${data.provider} · Độ trễ: ${data.latency_ms}ms` +
+          (data.output_filtered ? " · 🛡️ Hậu kiểm đã lọc" : "") +
+          (data.locked_reason ? ` · ${data.locked_reason}` : "")
+      );
+      card.appendChild(meta);
+      hintFeed.prepend(card);
+    }
+
+    problemSelect.addEventListener("change", () => selectProblem(problemSelect.value));
+    studentCodeInput.addEventListener("change", () => {
+      if (currentProblem) selectProblem(currentProblem.slug);
+    });
+    runBtn.addEventListener("click", runCode);
+    resetBtn.addEventListener("click", () => {
+      if (currentProblem) {
+        codeEditor.value = currentProblem.starter_code;
+        updateLineNumbers();
+      }
+    });
+    hintBtn.addEventListener("click", () => requestHint(null));
+    levelButtons.forEach((btn) => {
+      btn.addEventListener("click", () => requestHint(Number(btn.dataset.level)));
+    });
+
+    loadProblemList();
+  </script>
+</body>
+</html>
