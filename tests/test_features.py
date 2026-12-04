@@ -8,7 +8,7 @@ from sqlmodel import Session, SQLModel, create_engine
 import app.db as db_module
 from app.checker.ast_guard import analyze_student_ast, normalized_code_hash
 from app.checker.sandbox import run_in_sandbox
-from app.data.problems import SEED_PROBLEMS
+from app.data.problems import COMPREHENSION_CHECKS, SEED_PROBLEMS
 from app.db import get_session
 from app.main import app, seed_problems
 from app.tutor.guardrail import detect_prompt_injection, validate_and_sanitize_hint
@@ -211,3 +211,57 @@ def test_ast_localization_and_dashboard_analytics(client: TestClient):
     html_dash = client.get("/dashboard")
     assert html_dash.status_code == 200
     assert "Dashboard" in html_dash.text
+
+
+def test_v2_comprehension_check_paste_telemetry_and_one_line_guardrail(client: TestClient):
+    assert {p["slug"] for p in SEED_PROBLEMS} == set(COMPREHENSION_CHECKS.keys())
+
+    fallback = "Gợi ý an toàn."
+    out_ret, f_ret = validate_and_sanitize_hint(
+        "Thử viết:\nreturn [x for x in nums if x > 0]",
+        "return []",
+        "keep_positive",
+        fallback,
+    )
+    assert f_ret is True and out_ret == fallback
+
+    sid = client.post(
+        "/api/sessions/start",
+        json={"student_code": "sv_v2", "problem_slug": "loop-sum-even"},
+    ).json()["session_id"]
+
+    fixed = (
+        "def sum_even(n):\n"
+        "    total = 0\n"
+        "    for i in range(1, n + 1):\n"
+        "        if i % 2 == 0:\n"
+        "            total += i\n"
+        "    return total\n"
+    )
+    run_ok = client.post(
+        "/api/code/run",
+        json={"session_id": sid, "code": fixed, "pasted_chars": 95},
+    ).json()
+    assert run_ok["passed"] is True
+    assert run_ok["session"]["paste_events_count"] == 1
+    assert run_ok["comprehension_question"] is not None
+
+    wrong_v = client.post(
+        "/api/sessions/verify-comprehension",
+        json={"session_id": sid, "selected_index": 2},
+    ).json()
+    assert wrong_v["correct"] is False
+    assert wrong_v["session"]["comprehension_passed"] is False
+
+    right_v = client.post(
+        "/api/sessions/verify-comprehension",
+        json={"session_id": sid, "selected_index": 0},
+    ).json()
+    assert right_v["correct"] is True
+    assert right_v["session"]["comprehension_passed"] is True
+
+    dash = client.get("/api/dashboard/summary").json()
+    sv_row = next(s for s in dash["student_stats"] if s["student_code"] == "sv_v2")
+    assert sv_row["paste_events_count"] == 1
+    assert sv_row["comprehension_verified_count"] == 1
+

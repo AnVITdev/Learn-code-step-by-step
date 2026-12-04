@@ -33,6 +33,13 @@ def safe_repr(val, limit=60):
     return r if len(r) <= limit else r[:limit - 3] + "..."
 
 def main():
+    try:
+        import resource
+
+        limit_bytes = 128 * 1024 * 1024
+        resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
+    except Exception:
+        pass
     real_stdout = sys.stdout
     buf = io.StringIO()
     sys.stdout = buf

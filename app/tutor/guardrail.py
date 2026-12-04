@@ -69,8 +69,12 @@ def validate_and_sanitize_hint(
         if len(non_empty) >= 2:
             return fallback_hint, True
 
-    # 2. Block inline function definition
+    # 2. Block inline function definition or 1-line algorithmic return/comprehension leaks
     if re.search(rf"\bdef\s+{re.escape(function_name)}\s*\(", hint_text):
+        return fallback_hint, True
+    if re.search(r"^\s*return\s+.+", hint_text, re.MULTILINE):
+        return fallback_hint, True
+    if re.search(r"\[[^\]]+\bfor\s+\w+\s+in\s+[^\]]+\]", hint_text):
         return fallback_hint, True
 
     # 3. Block unfenced multi-line Python logic snippets (e.g. `for ...:` followed by `return ...`)

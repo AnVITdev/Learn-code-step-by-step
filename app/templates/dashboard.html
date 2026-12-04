@@ -101,10 +101,12 @@
             <th>Mã SV</th>
             <th>Số bài đã mở</th>
             <th>Đã tự sửa pass</th>
+            <th>Xác nhận hiểu thật</th>
             <th>Tổng lần chạy</th>
             <th>Mức gợi ý cao nhất</th>
             <th>Bài dùng Mức 3–4</th>
             <th>Lần bị Guardrail chặn</th>
+            <th>Nghi vấn Paste lớn</th>
           </tr>
         </thead>
         <tbody id="studentBody"></tbody>
@@ -176,7 +178,7 @@
       if (d.student_stats.length === 0) {
         const tr = document.createElement("tr");
         const td = document.createElement("td");
-        td.colSpan = 7;
+        td.colSpan = 9;
         td.textContent = "Chưa có dữ liệu sinh viên thực hành.";
         tr.appendChild(td);
         sBody.appendChild(tr);
@@ -186,10 +188,12 @@
           tr.appendChild(cell(s.student_code));
           tr.appendChild(cell(String(s.sessions_count)));
           tr.appendChild(cell(String(s.solved_count), "pill pill-ok"));
+          tr.appendChild(cell(String(s.comprehension_verified_count), "pill pill-ok"));
           tr.appendChild(cell(String(s.attempts_count)));
           tr.appendChild(cell(`Mức ${s.max_hint_level_used}`));
           tr.appendChild(cell(String(s.level_3_4_count), s.level_3_4_count > 0 ? "pill pill-warn" : ""));
           tr.appendChild(cell(String(s.injection_attempts), s.injection_attempts > 0 ? "pill pill-err" : ""));
+          tr.appendChild(cell(String(s.paste_events_count), s.paste_events_count > 0 ? "pill pill-warn" : ""));
           sBody.appendChild(tr);
         });
       }

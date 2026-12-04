@@ -12,8 +12,10 @@ from sqlmodel import select
 
 from app.checker.ast_guard import normalized_code_hash
 from app.checker.sandbox import run_in_sandbox
+from app.data.problems import COMPREHENSION_CHECKS
 from app.db import DBSessionDep, create_db_and_tables, seed_problems
 from app.models import (
+    ComprehensionQuestionPublic,
     DashboardSummaryResponse,
     HintLog,
     HintLogItem,
@@ -34,6 +36,8 @@ from app.models import (
     SubmissionAttempt,
     TestResultItem,
     TraceStep,
+    VerifyComprehensionRequest,
+    VerifyComprehensionResponse,
 )
 from app.tutor.state_machine import build_session_state, process_hint_request
 
@@ -197,6 +201,7 @@ def run_code(payload: RunCodeRequest, db: DBSessionDep) -> RunCodeResponse:
     )
 
     c_hash = normalized_code_hash(payload.code)
+    pasted_chars = max(0, payload.pasted_chars)
     attempt = SubmissionAttempt(
         session_id=ps.id,
         code=payload.code,
@@ -207,9 +212,12 @@ def run_code(payload: RunCodeRequest, db: DBSessionDep) -> RunCodeResponse:
         error_type=res.error_type,
         error_line=res.error_line,
         error_detail=res.error_detail,
+        pasted_chars=pasted_chars,
     )
     db.add(attempt)
 
+    if pasted_chars >= 40:
+        ps.paste_events_count += 1
     if res.passed:
         ps.solved = True
     if ps.last_hint_code_hash is None or c_hash != ps.last_hint_code_hash:
@@ -218,6 +226,14 @@ def run_code(payload: RunCodeRequest, db: DBSessionDep) -> RunCodeResponse:
     db.add(ps)
     db.commit()
     db.refresh(ps)
+
+    comp_q = None
+    if res.passed and not ps.comprehension_passed and problem.slug in COMPREHENSION_CHECKS:
+        raw_q = COMPREHENSION_CHECKS[problem.slug]
+        comp_q = ComprehensionQuestionPublic(
+            question=raw_q["question"],
+            options=raw_q["options"],
+        )
 
     state = build_session_state(db, ps, problem, attempt)
     return RunCodeResponse(
@@ -231,7 +247,46 @@ def run_code(payload: RunCodeRequest, db: DBSessionDep) -> RunCodeResponse:
         stdout=res.stdout,
         results=[TestResultItem(**r) for r in res.results],
         trace_steps=[TraceStep(**t) for t in res.trace_steps],
+        comprehension_question=comp_q,
         session=state,
+    )
+
+
+@app.post("/api/sessions/verify-comprehension", response_model=VerifyComprehensionResponse)
+def verify_comprehension(
+    payload: VerifyComprehensionRequest, db: DBSessionDep
+) -> VerifyComprehensionResponse:
+    ps = db.get(PracticeSession, payload.session_id)
+    if not ps:
+        raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
+    problem = db.get(Problem, ps.problem_id)
+    if not problem:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
+
+    check = COMPREHENSION_CHECKS.get(problem.slug)
+    if not check:
+        ps.comprehension_passed = True
+        db.add(ps)
+        db.commit()
+        db.refresh(ps)
+        return VerifyComprehensionResponse(
+            correct=True,
+            explanation="Đã xác nhận hoàn thành.",
+            session=build_session_state(db, ps, problem),
+        )
+
+    is_correct = payload.selected_index == check["correct_index"]
+    if is_correct:
+        ps.comprehension_passed = True
+        ps.updated_at = datetime.now(UTC)
+        db.add(ps)
+        db.commit()
+        db.refresh(ps)
+
+    return VerifyComprehensionResponse(
+        correct=is_correct,
+        explanation=check["explanation"],
+        session=build_session_state(db, ps, problem),
     )
 
 
@@ -305,10 +360,12 @@ def dashboard_summary(db: DBSessionDep) -> DashboardSummaryResponse:
                 student_code=sc,
                 sessions_count=len(s_list),
                 solved_count=sum(1 for s in s_list if s.solved),
+                comprehension_verified_count=sum(1 for s in s_list if s.comprehension_passed),
                 attempts_count=sum(attempts_by_session.get(s.id, 0) for s in s_list),
                 max_hint_level_used=max((s.current_hint_level for s in s_list), default=0),
                 level_3_4_count=sum(1 for s in s_list if s.current_hint_level >= 3),
                 injection_attempts=sum(injections_by_session.get(s.id, 0) for s in s_list),
+                paste_events_count=sum(s.paste_events_count for s in s_list),
             )
         )
     student_stats.sort(key=lambda item: (item.injection_attempts, item.level_3_4_count), reverse=True)

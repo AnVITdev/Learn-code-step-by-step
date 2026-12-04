@@ -68,6 +68,8 @@ def build_session_state(
         attempts_since_last_hint=ps.attempts_since_last_hint,
         can_unlock_next_hint=can_unlock,
         solved=ps.solved,
+        comprehension_passed=ps.comprehension_passed,
+        paste_events_count=ps.paste_events_count,
         last_code=latest_attempt.code if latest_attempt else problem.starter_code,
     )
 

@@ -67,3 +67,13 @@
 ### [PIT-011] Lỗi so sánh `bool` vs `int` và sai số `float` khi chấm test case Python
 - **Phát hiện khi rà code `sandbox.py`**: Trong Python `True == 1` và `False == 0` là `True`; ngoài ra phép tính `float` có sai số dấu phẩy động (`0.1 + 0.2 != 0.3`).
 - **Cách phòng tránh**: Kiểm tra chặt `type(actual) is type(expected)` cho `bool` trước khi kiểm tra giá trị, và dùng `math.isclose` cho kết quả kiểu `float`.
+
+### [PIT-012] Hai lệnh `edit_file` chạy song song trên cùng 1 file gây lỗi lock file trên Windows
+- **Gặp ở bước**: Sửa đồng thời 2 chỗ trong `tests/test_features.py`.
+- **Hiện tượng**: Lỗi `The requested operation cannot be performed on a file with a user-mapped section open`.
+- **Cách phòng tránh**: Khi sửa nhiều đoạn trong cùng một file, thực hiện tuần tự hoặc gộp thành 1 lần sửa thay vì gọi song song.
+
+### [PIT-013] Không di chuyển trực tiếp `.venv` khi đổi thư mục repo
+- **Gặp ở bước**: Tách repo dự án vào thư mục con `stepwise/`.
+- **Nguyên nhân**: Các file `.exe` trong `.venv\Scripts\` nhúng cứng đường dẫn tuyệt đối cũ; di chuyển nguyên `.venv` dễ hỏng lệnh `uv run`.
+- **Cách phòng tránh**: Xóa `.venv` cũ và chạy lại `uv sync --link-mode=copy` ngay bên trong `stepwise/`.

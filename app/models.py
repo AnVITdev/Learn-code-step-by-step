@@ -33,7 +33,9 @@ class PracticeSession(SQLModel, table=True):
     current_hint_level: int = Field(default=0)
     last_hint_code_hash: str | None = Field(default=None)
     attempts_since_last_hint: int = Field(default=0)
+    paste_events_count: int = Field(default=0)
     solved: bool = Field(default=False)
+    comprehension_passed: bool = Field(default=False)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
@@ -51,6 +53,7 @@ class SubmissionAttempt(SQLModel, table=True):
     error_type: str | None = None
     error_line: int | None = None
     error_detail: str = ""
+    pasted_chars: int = Field(default=0)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -107,12 +110,15 @@ class SessionStateResponse(BaseModel):
     attempts_since_last_hint: int
     can_unlock_next_hint: bool
     solved: bool
+    comprehension_passed: bool = False
+    paste_events_count: int = 0
     last_code: str
 
 
 class RunCodeRequest(BaseModel):
     session_id: str
     code: str
+    pasted_chars: int = 0
 
 
 class TestResultItem(BaseModel):
@@ -130,6 +136,22 @@ class TraceStep(BaseModel):
     locals_snapshot: dict[str, str]
 
 
+class ComprehensionQuestionPublic(BaseModel):
+    question: str
+    options: list[str]
+
+
+class VerifyComprehensionRequest(BaseModel):
+    session_id: str
+    selected_index: int
+
+
+class VerifyComprehensionResponse(BaseModel):
+    correct: bool
+    explanation: str
+    session: SessionStateResponse
+
+
 class RunCodeResponse(BaseModel):
     passed: bool
     passed_count: int
@@ -141,6 +163,7 @@ class RunCodeResponse(BaseModel):
     stdout: str = ""
     results: list[TestResultItem]
     trace_steps: list[TraceStep]
+    comprehension_question: ComprehensionQuestionPublic | None = None
     session: SessionStateResponse
 
 
@@ -198,10 +221,12 @@ class StudentStatsItem(BaseModel):
     student_code: str
     sessions_count: int
     solved_count: int
+    comprehension_verified_count: int = 0
     attempts_count: int
     max_hint_level_used: int
     level_3_4_count: int
     injection_attempts: int
+    paste_events_count: int = 0
 
 
 class DashboardSummaryResponse(BaseModel):

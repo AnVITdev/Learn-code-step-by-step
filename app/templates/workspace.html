@@ -123,9 +123,30 @@
       line-height: 1.55;
       text-align: right;
       user-select: none;
-      min-width: 36px;
-      white-space: pre;
+      min-width: 40px;
     }
+    .line-num-row { display: block; padding: 0 2px; border-radius: 3px; }
+    .line-num-err { background: #991b1b; color: #fee2e2; font-weight: 700; }
+    .verify-card {
+      border: 1px solid #047857;
+      background: #ecfdf5;
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .verify-opt {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin-top: 6px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .verify-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
     textarea#codeEditor {
       width: 100%;
       min-height: 240px;
@@ -302,13 +323,28 @@
     let currentProblem = null;
     let currentSession = null;
     let solvedSlugs = new Set();
+    let pastedCharsBuffer = 0;
+    let highlightedErrorLine = null;
 
     function updateLineNumbers() {
       const count = codeEditor.value.split("\n").length;
-      lineNums.textContent = Array.from({ length: count }, (_, i) => i + 1).join("\n");
+      lineNums.innerHTML = "";
+      for (let i = 1; i <= count; i++) {
+        const span = document.createElement("span");
+        span.className = "line-num-row" + (highlightedErrorLine === i ? " line-num-err" : "");
+        span.textContent = String(i);
+        lineNums.appendChild(span);
+      }
     }
 
-    codeEditor.addEventListener("input", updateLineNumbers);
+    codeEditor.addEventListener("paste", (e) => {
+      const text = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+      pastedCharsBuffer += text.length;
+    });
+    codeEditor.addEventListener("input", () => {
+      highlightedErrorLine = null;
+      updateLineNumbers();
+    });
     codeEditor.addEventListener("keydown", (e) => {
       if (e.key === "Tab") {
         e.preventDefault();
@@ -403,6 +439,8 @@
         }),
       });
       const session = await sRes.json();
+      pastedCharsBuffer = 0;
+      highlightedErrorLine = null;
       codeEditor.value = session.last_code || currentProblem.starter_code;
       updateLineNumbers();
       syncSessionUI(session);
@@ -448,9 +486,13 @@
           body: JSON.stringify({
             session_id: currentSession.session_id,
             code: codeEditor.value,
+            pasted_chars: pastedCharsBuffer,
           }),
         });
+        pastedCharsBuffer = 0;
         const data = await res.json();
+        highlightedErrorLine = data.passed ? null : (data.error_line || null);
+        updateLineNumbers();
         syncSessionUI(data.session);
         renderRunResult(data);
         if (data.passed) {
@@ -508,6 +550,37 @@
           tbl.appendChild(tr);
         });
         runResultBox.appendChild(tbl);
+      }
+
+      if (data.comprehension_question) {
+        const card = el("div", "verify-card");
+        const title = el("div", "", "🎯 Kiểm tra hiểu thật (Mini Verification):");
+        title.style.fontWeight = "700";
+        card.appendChild(title);
+        card.appendChild(el("div", "", data.comprehension_question.question));
+        const feedback = el("div", "muted", "");
+        feedback.style.marginTop = "8px";
+        data.comprehension_question.options.forEach((optText, idx) => {
+          const btn = el("button", "verify-opt", optText);
+          btn.type = "button";
+          btn.addEventListener("click", async () => {
+            const vRes = await fetch("/api/sessions/verify-comprehension", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ session_id: currentSession.session_id, selected_index: idx }),
+            });
+            const vData = await vRes.json();
+            syncSessionUI(vData.session);
+            feedback.textContent = (vData.correct ? "✅ Chính xác! " : "❌ Chưa đúng. ") + vData.explanation;
+            feedback.style.color = vData.correct ? "var(--ok)" : "var(--err)";
+            if (vData.correct) {
+              card.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+            }
+          });
+          card.appendChild(btn);
+        });
+        card.appendChild(feedback);
+        runResultBox.appendChild(card);
       }
     }
 
