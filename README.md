@@ -1,43 +1,38 @@
+**English** | [Tiếng Việt](README.vi.md)
+
 # StepWise — Learn Code Step by Step
 
 ![StepWise Banner](assets/banner.svg)
 
-Nền tảng Web Workspace thực hành lập trình Python tích hợp **Bộ kiểm chứng xác định (AST + Subprocess Sandbox + Execution Trace)**, **Gia sư AI Socratic 4 nấc khóa đáp án**, **Guardrail chống lộ code**, **Mini Verification Check hiểu thật**, và **Dashboard Giảng viên**.
+An interactive Python learning workspace powered by **deterministic AST verification**, an **isolated execution sandbox with live variable tracing**, a **4-level Socratic hint state machine**, a **multi-layer anti-leak guardrail**, **post-pass comprehension checks**, and an **instructor analytics dashboard**.
 
-> Dự án đội **StepWise** — Track **Hướng 3 (Hướng dẫn thực hành từng bước)** · SoDiTEC Hackathon 2026.
+> Built by **Team StepWise** for **SoDiTEC Hackathon 2026** (Track 3: Step-by-Step Guided Practice).
 
 ![Architecture Flow](assets/architecture-flow.svg)
 
-## Điểm khác biệt so với AI thông thường (ChatGPT / Gemini Web)
-1. **Định vị lỗi xác định không ảo giác**: Kiểm tra AST & chạy test case công khai + ẩn trong tiến trình cô lập (`python -I`, timeout 2s) để chỉ ra đúng dòng lỗi và **Execution Trace** giá trị biến cục bộ.
-2. **Khóa đáp án 4 nấc ở Backend State Machine**: Mở tuần tự Mức 1 (Gợi mở) → Mức 2 (Khoanh vùng) → Mức 3 (Khái niệm) → Mức 4 (Sát đáp án); đi kèm **Effort Gate** (chống sửa khoảng trắng/comment để mở khóa).
-3. **Multi-layer Anti-Leak Guardrail**: Chặn câu lệnh lách luật tiếng Việt/Anh và hậu kiểm đầu ra LLM (cấm block code, `def`, `return`, comprehension, hoặc giống lời giải tham chiếu).
-4. **Kiểm tra hiểu thật (Mini Verification) & Telemetry**: Sau khi pass test, sinh viên trả lời 1 câu hỏi kiểm chứng hiểu bản chất lỗi vừa sửa; Dashboard Giảng viên theo dõi mức phụ thuộc gợi ý và nghi vấn copy-paste.
-5. **Chi phí $0**: Nhờ lọc lỗi xác định trước khi gọi LLM (giảm 60–70% token), chạy mượt trên Gemini Free (`google-genai`), Groq Free fallback, hoặc chế độ Deterministic Socratic offline.
+## Why StepWise Surpasses Raw AI Chatbots (ChatGPT / Gemini Web)
+1. **Zero-Hallucination Error Localization**: Validates Python AST and executes public + hidden tests in an isolated subprocess (`python -I`, 2s timeout) to pinpoint the exact failing line and produce a step-by-step **Execution Trace**.
+2. **Backend-Enforced 4-Level Hint Locking**: Unlocks hints sequentially — Level 1 (Socratic Question) → Level 2 (Region Pinpointing) → Level 3 (Concept Explanation) → Level 4 (Near-Solution Guidance) — with an **AST-hashed Effort Gate** that blocks whitespace-only gaming.
+3. **Multi-Layer Anti-Leak Guardrail**: Blocks Vietnamese/English prompt-injection attempts and filters LLM outputs (code blocks, `def`, single-line `return`/comprehensions, or reference-solution similarity).
+4. **True Comprehension Check & Telemetry**: Passing all tests triggers a problem-specific **Mini Verification Question**, while paste telemetry and guardrail blocks surface on the Instructor Dashboard (`/dashboard`).
+5. **$0 Operating Cost**: Deterministic pre-checking cuts LLM tokens by 60–70%, running smoothly on Gemini Free Tier (`google-genai`), Groq fallback, or an offline Deterministic Socratic Engine.
 
-## Chạy nhanh bằng `uv`
+## Quickstart (`uv`)
 ```bash
-# 1. Đồng bộ môi trường Python 3.11+
 uv sync
-
-# 2. (Tùy chọn) Cấu hình Gemini/Groq API key
-cp .env.example .env
-
-# 3. Chạy ứng dụng
+cp .env.example .env   # Optional: add GEMINI_API_KEY / GROQ_API_KEY
 uv run fastapi dev app/main.py
 ```
-Mở trình duyệt tại `http://127.0.0.1:8000` (Workspace) và `http://127.0.0.1:8000/dashboard` (Dashboard Giảng viên).
+- Student Workspace: `http://127.0.0.1:8000`
+- Instructor Dashboard: `http://127.0.0.1:8000/dashboard`
 
-## Kiểm thử & Lint
+## Tests & Lint
 ```bash
 uv run ruff check .
 uv run pytest -v
 ```
 
-## Cấu trúc thư mục
-- `app/checker/`: AST safety validator, isolated subprocess sandbox & execution tracer
-- `app/tutor/`: 4-level state machine, Effort Gate, Gemini/Groq/Deterministic router, anti-leak guardrail
-- `app/data/problems.py`: 18 bài tập Python chuẩn hóa (6 chủ đề) + 18 câu kiểm tra hiểu thật
-- `app/templates/`: Giao diện Workspace 2 cột & Dashboard Giảng viên
-- `tests/`: Bộ test luồng chính, bảo mật sandbox, 20 ca prompt injection & V2 comprehension check
-- `SPEC.md`, `ARCHITECTURE.md`, `AGENTS.md`: Tài liệu đặc tả, kiến trúc & quy ước phát triển
+## Documentation
+- **Vietnamese**: [Architecture](docs/vi/ARCHITECTURE.md) · [Task Board](docs/vi/TASKS_BOARD.md) · [Skills Review](docs/vi/SKILLS_REVIEW.md) · [Skills Audit](docs/vi/SKILLS_AUDIT.md)
+- **English**: [Architecture](docs/en/ARCHITECTURE.md) *(more translations tracked in `T11`)*
+- **Root Specs**: [SPEC.md](SPEC.md) · [AGENTS.md](AGENTS.md)
