@@ -1,8 +1,12 @@
 # StepWise — Learn Code Step by Step
 
+![StepWise Banner](assets/banner.svg)
+
 Nền tảng Web Workspace thực hành lập trình Python tích hợp **Bộ kiểm chứng xác định (AST + Subprocess Sandbox + Execution Trace)**, **Gia sư AI Socratic 4 nấc khóa đáp án**, **Guardrail chống lộ code**, **Mini Verification Check hiểu thật**, và **Dashboard Giảng viên**.
 
 > Dự án đội **StepWise** — Track **Hướng 3 (Hướng dẫn thực hành từng bước)** · SoDiTEC Hackathon 2026.
+
+![Architecture Flow](assets/architecture-flow.svg)
 
 ## Điểm khác biệt so với AI thông thường (ChatGPT / Gemini Web)
 1. **Định vị lỗi xác định không ảo giác**: Kiểm tra AST & chạy test case công khai + ẩn trong tiến trình cô lập (`python -I`, timeout 2s) để chỉ ra đúng dòng lỗi và **Execution Trace** giá trị biến cục bộ.

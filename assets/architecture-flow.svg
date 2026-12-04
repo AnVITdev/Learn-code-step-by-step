@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 360" width="1160" height="360">
+  <rect width="1160" height="360" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+  <text x="40" y="42" fill="#0f172a" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="20" font-weight="700">
+    Kiến Trúc Luồng Xử Lý Khép Kín (6 Bước)
+  </text>
+
+  <!-- Step 1 -->
+  <rect x="40" y="72" width="160" height="106" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="120" y="102" fill="#1d4ed8" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">1. Workspace UI</text>
+  <text x="120" y="126" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Gõ code + Paste Telemetry</text>
+  <text x="120" y="146" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Tô đỏ dòng lỗi</text>
+
+  <!-- Step 2 -->
+  <rect x="228" y="72" width="170" height="106" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="313" y="102" fill="#047857" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">2. AST &amp; Sandbox</text>
+  <text x="313" y="126" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="12" text-anchor="middle">python -I (Timeout 2s)</text>
+  <text x="313" y="146" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Public + Hidden Tests</text>
+
+  <!-- Step 3 -->
+  <rect x="426" y="72" width="170" height="106" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="511" y="102" fill="#047857" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">3. Error Localizer</text>
+  <text x="511" y="126" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Bắt đúng dòng lỗi</text>
+  <text x="511" y="146" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Execution Trace biến</text>
+
+  <!-- Step 4 -->
+  <rect x="624" y="72" width="170" height="106" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <text x="709" y="102" fill="#b45309" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">4. State Machine</text>
+  <text x="709" y="126" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Khóa 4 nấc 1→2→3→4</text>
+  <text x="709" y="146" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Effort Gate AST Hash</text>
+
+  <!-- Step 5 -->
+  <rect x="822" y="72" width="160" height="106" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="902" y="102" fill="#b91c1c" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">5. LLM + Guardrail</text>
+  <text x="902" y="126" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Gemini / Groq / Local</text>
+  <text x="902" y="146" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="12" text-anchor="middle">Chặn 100% lộ đáp án</text>
+
+  <!-- Step 6 -->
+  <rect x="1008" y="72" width="116" height="106" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
+  <text x="1066" y="102" fill="#1e293b" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">6. DB &amp; GV</text>
+  <text x="1066" y="126" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="12" text-anchor="middle">SQLite/Supabase</text>
+  <text x="1066" y="146" fill="#334155" font-family="Inter, Segoe UI, sans-serif" font-size="12" text-anchor="middle">/dashboard</text>
+
+  <!-- Arrows -->
+  <g stroke="#64748b" stroke-width="2.5" fill="none">
+    <line x1="200" y1="125" x2="224" y2="125"/>
+    <line x1="398" y1="125" x2="422" y2="125"/>
+    <line x1="596" y1="125" x2="620" y2="125"/>
+    <line x1="794" y1="125" x2="818" y2="125"/>
+    <line x1="982" y1="125" x2="1004" y2="125"/>
+  </g>
+
+  <!-- Bottom V2 bar -->
+  <rect x="40" y="214" width="1084" height="110" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="64" y="246" fill="#0f172a" font-family="Inter, Segoe UI, sans-serif" font-size="16" font-weight="700">
+    Đột Phá V2: Chống Lạm Dụng AI &amp; Đo Lường Hiểu Thật
+  </text>
+  <text x="64" y="274" fill="#475569" font-family="Inter, Segoe UI, sans-serif" font-size="13.5">
+    • Mini Verification Question: Pass 100% test vẫn phải trả lời 1 câu kiểm chứng hiểu đúng bản chất lỗi vừa sửa.
+  </text>
+  <text x="64" y="298" fill="#475569" font-family="Inter, Segoe UI, sans-serif" font-size="13.5">
+    • Paste Telemetry &amp; Guardrail Telemetry: Tự động ghi nhận lượt dán code lớn &amp; lượt ép AI viết đáp án lên Dashboard Giảng viên.
+  </text>
+</svg>

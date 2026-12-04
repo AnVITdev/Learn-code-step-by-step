@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="60%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="320" rx="18" fill="url(#bgGrad)"/>
+  <circle cx="1060" cy="70" r="110" fill="#3b82f6" opacity="0.14"/>
+  <circle cx="1130" cy="250" r="140" fill="#0f766e" opacity="0.18"/>
+
+  <text x="68" y="108" fill="#ffffff" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="56" font-weight="800" letter-spacing="-1">
+    StepWise
+  </text>
+  <text x="70" y="156" fill="#cbd5e1" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="24" font-weight="500">
+    Learn Code Step by Step · Gia Sư Python Socratic 4 Nấc Khóa Đáp Án
+  </text>
+  <text x="70" y="192" fill="#94a3b8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="17">
+    AST Error Localization · Isolated Sandbox + Execution Trace · Anti-Leak Guardrail · Instructor Dashboard
+  </text>
+
+  <g transform="translate(70, 228)" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="14" font-weight="600">
+    <rect x="0" y="0" width="142" height="34" rx="17" fill="#1d4ed8"/>
+    <text x="71" y="22" fill="#ffffff" text-anchor="middle">FastAPI + SQLModel</text>
+
+    <rect x="156" y="0" width="150" height="34" rx="17" fill="#0f766e"/>
+    <text x="231" y="22" fill="#ffffff" text-anchor="middle">18 Bài Tập · 6 Chủ Đề</text>
+
+    <rect x="320" y="0" width="166" height="34" rx="17" fill="#334155"/>
+    <text x="403" y="22" fill="#e2e8f0" text-anchor="middle">Gemini Free + Fallback</text>
+
+    <rect x="500" y="0" width="174" height="34" rx="17" fill="#991b1b"/>
+    <text x="587" y="22" fill="#fee2e2" text-anchor="middle">100% Anti-Leak Guardrail</text>
+  </g>
+</svg>
