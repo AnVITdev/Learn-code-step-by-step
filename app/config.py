@@ -1,6 +1,13 @@
 from functools import lru_cache
+import os
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _default_database_url() -> str:
+    if os.environ.get("VERCEL"):
+        return "sqlite:////tmp/stepwise.db"
+    return "sqlite:///./stepwise.db"
 
 
 class Settings(BaseSettings):
@@ -12,7 +19,7 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
-    database_url: str = "sqlite:///./stepwise.db"
+    database_url: str = _default_database_url()
     rate_limit_hints_per_minute: int = 12
     sandbox_timeout_seconds: float = 2.0
 
