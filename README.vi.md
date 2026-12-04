@@ -15,18 +15,46 @@ Nền tảng Web Workspace thực hành lập trình Python tích hợp **Bộ k
 4. **Kiểm tra hiểu thật (Mini Verification) & Telemetry**: Sau khi pass test, sinh viên trả lời 1 câu hỏi kiểm chứng hiểu bản chất lỗi vừa sửa; Dashboard Giảng viên theo dõi mức phụ thuộc gợi ý và nghi vấn copy-paste.
 5. **Chi phí $0**: Nhờ lọc lỗi xác định trước khi gọi LLM (giảm 60–70% token), chạy mượt trên Gemini Free (`google-genai`), Groq Free fallback, hoặc chế độ Deterministic Socratic offline.
 
-## Chạy nhanh bằng `uv`
+## Cách chạy dự án trên máy (Local)
+
+### Cách 1: Dùng `uv` (Khuyên dùng — nhanh nhất)
 ```bash
-# 1. Đồng bộ môi trường Python 3.11+
+# 1. Clone repo và vào thư mục dự án
+git clone https://github.com/AnVITdev/Learn-code-step-by-step.git
+cd Learn-code-step-by-step
+
+# 2. Cài đặt toàn bộ thư viện
 uv sync
 
-# 2. (Tùy chọn) Cấu hình Gemini/Groq API key
-cp .env.example .env
+# 3. (Tùy chọn) Tạo file .env để gắn API Key Gemini / Groq
+# Windows PowerShell: copy .env.example .env
+# macOS / Linux:      cp .env.example .env
+# Lưu ý: Nếu chưa có key, app vẫn chạy bình thường nhờ bộ gợi ý Socratic cục bộ!
 
-# 3. Chạy ứng dụng
+# 4. Khởi chạy server
 uv run fastapi dev app/main.py
 ```
-Mở trình duyệt tại `http://127.0.0.1:8000` (Workspace) và `http://127.0.0.1:8000/dashboard` (Dashboard Giảng viên).
+
+### Cách 2: Dùng `pip` truyền thống (nếu chưa cài `uv`)
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Mở trình duyệt tại:
+- **Workspace Sinh viên**: `http://127.0.0.1:8000`
+- **Dashboard Giảng viên**: `http://127.0.0.1:8000/dashboard`
+
+## Deploy lên Vercel (Miễn phí)
+Repo đã cấu hình sẵn `vercel.json` và `requirements.txt` để deploy thẳng lên Vercel:
+1. Vào [vercel.com/new](https://vercel.com/new) và chọn repo `AnVITdev/Learn-code-step-by-step`.
+2. Trong mục **Environment Variables**, thêm:
+   - `DATABASE_URL`: Chuỗi kết nối **Supabase PostgreSQL** (`postgresql://...`) — *bắt buộc trên Vercel vì serverless không lưu được file SQLite cục bộ*.
+   - `GEMINI_API_KEY`: Key Google AI Studio Free (tùy chọn).
+   - `GROQ_API_KEY`: Key GroqCloud Free dự phòng (tùy chọn).
+3. Bấm **Deploy** — Vercel sẽ tự nhận `app/main.py` qua `vercel.json`.
 
 ## Kiểm thử & Lint
 ```bash

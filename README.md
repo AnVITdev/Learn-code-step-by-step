@@ -17,14 +17,46 @@ An interactive Python learning workspace powered by **deterministic AST verifica
 4. **True Comprehension Check & Telemetry**: Passing all tests triggers a problem-specific **Mini Verification Question**, while paste telemetry and guardrail blocks surface on the Instructor Dashboard (`/dashboard`).
 5. **$0 Operating Cost**: Deterministic pre-checking cuts LLM tokens by 60–70%, running smoothly on Gemini Free Tier (`google-genai`), Groq fallback, or an offline Deterministic Socratic Engine.
 
-## Quickstart (`uv`)
+## Quickstart (Run Locally)
+
+### Option 1: Using `uv` (Recommended)
 ```bash
+# 1. Clone and enter the project folder
+git clone https://github.com/AnVITdev/Learn-code-step-by-step.git
+cd Learn-code-step-by-step
+
+# 2. Install dependencies
 uv sync
-cp .env.example .env   # Optional: add GEMINI_API_KEY / GROQ_API_KEY
+
+# 3. (Optional) Configure Gemini / Groq API keys
+# Windows PowerShell: copy .env.example .env
+# macOS/Linux:        cp .env.example .env
+# Note: Works offline even without API keys (uses Deterministic Socratic Fallback).
+
+# 4. Start the development server
 uv run fastapi dev app/main.py
 ```
-- Student Workspace: `http://127.0.0.1:8000`
-- Instructor Dashboard: `http://127.0.0.1:8000/dashboard`
+
+### Option 2: Using standard `pip`
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Open in your browser:
+- **Student Workspace**: `http://127.0.0.1:8000`
+- **Instructor Dashboard**: `http://127.0.0.1:8000/dashboard`
+
+## Deploy to Vercel (Free Tier)
+This repo includes `vercel.json` and `requirements.txt` ready for Vercel:
+1. Import `AnVITdev/Learn-code-step-by-step` on [vercel.com](https://vercel.com/new).
+2. In **Environment Variables**, add:
+   - `DATABASE_URL`: Your **Supabase PostgreSQL** connection string (`postgresql://...`) — *required on Vercel since serverless disk is read-only/ephemeral*.
+   - `GEMINI_API_KEY`: Your Google AI Studio Free key (optional).
+   - `GROQ_API_KEY`: Your GroqCloud Free key (optional).
+3. Click **Deploy** (Vercel automatically serves `app/main.py`).
 
 ## Tests & Lint
 ```bash
