@@ -1,22 +1,58 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 from typing import Annotated
 
 from fastapi import Depends
+from sqlalchemy import inspect, text
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from app.config import get_settings
 from app.data.problems import SEED_PROBLEMS
 from app.models import Problem
 
+
+def _normalize_database_url(url: str) -> str:
+    """Normalize Postgres connection URLs and select psycopg3 driver when installed."""
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        has_psycopg3 = importlib.util.find_spec("psycopg") is not None
+        has_psycopg2 = importlib.util.find_spec("psycopg2") is not None
+        if has_psycopg3 and not has_psycopg2:
+            url = "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
 settings = get_settings()
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-engine = create_engine(settings.database_url, echo=False, connect_args=connect_args)
+db_url = _normalize_database_url(settings.database_url)
+connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}
+engine = create_engine(db_url, echo=False, connect_args=connect_args)
+
+
+def _ensure_schema_columns(target_engine) -> None:
+    """Add new columns idempotently on existing SQLite/Postgres databases."""
+    inspector = inspect(target_engine)
+    if "practicesession" not in inspector.get_table_names():
+        return
+    existing = {col["name"] for col in inspector.get_columns("practicesession")}
+    migrations = [
+        ("paste_events_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("comprehension_passed", "BOOLEAN NOT NULL DEFAULT FALSE"),
+        ("comprehension_attempts", "INTEGER NOT NULL DEFAULT 0"),
+    ]
+    missing = [(col, ddl) for col, ddl in migrations if col not in existing]
+    if not missing:
+        return
+    with target_engine.begin() as conn:
+        for col, ddl in missing:
+            conn.execute(text(f"ALTER TABLE practicesession ADD COLUMN {col} {ddl}"))
 
 
 def create_db_and_tables() -> None:
     SQLModel.metadata.create_all(engine)
+    _ensure_schema_columns(engine)
 
 
 def seed_problems() -> None:

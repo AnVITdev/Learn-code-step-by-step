@@ -14,6 +14,21 @@ __pycache__/
 *.sqlite3
 internal/
 
+# AI agent configs, internal reports & team task boards (keep local only)
+.agents/
+AGENTS.md
+TASKS_BOARD.csv
+docs/en/
+docs/vi/HANDOFF_WORKFLOW.md
+docs/vi/SKILLS_AUDIT.md
+docs/vi/SKILLS_REVIEW.md
+docs/vi/TASKS_BOARD.csv
+docs/vi/TASKS_BOARD.md
+docs/vi/FULLSTACK_DEV_PLAN_TASKS.csv
+docs/vi/PROJECT_REVIEW.md
+docs/vi/REDTEAM_REPORT.md
+assets/architecture-flow.svg
+
 # OS / Editor
 .DS_Store
 Thumbs.db

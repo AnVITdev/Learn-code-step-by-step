@@ -113,6 +113,7 @@
       overflow: hidden;
       border: 1px solid #1e293b;
       background: var(--code-bg);
+      height: 260px;
     }
     .line-nums {
       padding: 12px 8px;
@@ -124,6 +125,8 @@
       text-align: right;
       user-select: none;
       min-width: 40px;
+      overflow: hidden;
+      height: 100%;
     }
     .line-num-row { display: block; padding: 0 2px; border-radius: 3px; }
     .line-num-err { background: #991b1b; color: #fee2e2; font-weight: 700; }
@@ -149,11 +152,13 @@
     .verify-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
     textarea#codeEditor {
       width: 100%;
+      height: 100%;
       min-height: 240px;
       padding: 12px;
       border: none;
       outline: none;
-      resize: vertical;
+      resize: none;
+      overflow-y: auto;
       background: var(--code-bg);
       color: var(--code-fg);
       font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
@@ -337,9 +342,33 @@
       }
     }
 
+    async function fetchJson(url, opts = {}) {
+      const res = await fetch(url, opts);
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
+      if (!res.ok) {
+        const msg = (data && (data.detail || data.message)) || `Lỗi HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    function showBannerError(container, message) {
+      container.innerHTML = "";
+      const errBox = el("div", "hint-card blocked", message);
+      container.appendChild(errBox);
+    }
+
     codeEditor.addEventListener("paste", (e) => {
       const text = (e.clipboardData || window.clipboardData)?.getData("text") || "";
       pastedCharsBuffer += text.length;
+    });
+    codeEditor.addEventListener("scroll", () => {
+      lineNums.scrollTop = codeEditor.scrollTop;
     });
     codeEditor.addEventListener("input", () => {
       highlightedErrorLine = null;
@@ -353,6 +382,25 @@
         codeEditor.value = codeEditor.value.slice(0, start) + "    " + codeEditor.value.slice(end);
         codeEditor.selectionStart = codeEditor.selectionEnd = start + 4;
         updateLineNumbers();
+      } else if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+        const start = codeEditor.selectionStart;
+        const end = codeEditor.selectionEnd;
+        if (start === end) {
+          const before = codeEditor.value.slice(0, start);
+          const lineStart = before.lastIndexOf("\n") + 1;
+          const currentLine = before.slice(lineStart);
+          const indentMatch = currentLine.match(/^\s*/);
+          let indent = indentMatch ? indentMatch[0] : "";
+          if (currentLine.trimEnd().endsWith(":")) {
+            indent += "    ";
+          }
+          if (indent.length > 0) {
+            e.preventDefault();
+            codeEditor.value = before + "\n" + indent + codeEditor.value.slice(end);
+            codeEditor.selectionStart = codeEditor.selectionEnd = start + 1 + indent.length;
+            updateLineNumbers();
+          }
+        }
       } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault();
         runCode();
@@ -361,7 +409,10 @@
 
     function syncSessionUI(session) {
       currentSession = session;
-      effortBadge.textContent = `Mức ${session.current_hint_level} / 4`;
+      const waitNote = session.cooldown_remaining_seconds > 0
+        ? ` · chờ ${session.cooldown_remaining_seconds}s`
+        : "";
+      effortBadge.textContent = `Mức ${session.current_hint_level} / 4${waitNote}`;
       if (session.solved) {
         problemStatus.textContent = "Đã hoàn thành ✓";
         problemStatus.className = "badge badge-ok";
@@ -383,88 +434,97 @@
     }
 
     async function refreshProgress() {
-      const sc = encodeURIComponent(studentCodeInput.value.trim() || "sv01");
-      const res = await fetch(`/api/students/${sc}/progress`);
-      const prog = await res.json();
-      solvedSlugs = new Set(prog.solved_slugs || []);
-      progressBadge.textContent = `Tiến độ: ${prog.solved_count} / ${prog.total_problems} bài`;
-      Array.from(problemSelect.querySelectorAll("option")).forEach((opt) => {
-        const base = opt.dataset.baseLabel || opt.textContent;
-        opt.dataset.baseLabel = base;
-        opt.textContent = solvedSlugs.has(opt.value) ? `✓ ${base}` : base;
-      });
+      try {
+        const sc = encodeURIComponent(studentCodeInput.value.trim() || "sv01");
+        const prog = await fetchJson(`/api/students/${sc}/progress`);
+        solvedSlugs = new Set(prog.solved_slugs || []);
+        progressBadge.textContent = `Tiến độ: ${prog.solved_count} / ${prog.total_problems} bài`;
+        Array.from(problemSelect.querySelectorAll("option")).forEach((opt) => {
+          const base = opt.dataset.baseLabel || opt.textContent;
+          opt.dataset.baseLabel = base;
+          opt.textContent = solvedSlugs.has(opt.value) ? `✓ ${base}` : base;
+        });
+      } catch (err) {
+        progressBadge.textContent = "Tiến độ: lỗi tải";
+        console.error(err);
+      }
     }
 
     async function loadProblemList() {
-      const res = await fetch("/api/problems");
-      const items = await res.json();
-      problemSelect.innerHTML = "";
-      const groups = new Map();
-      items.forEach((p) => {
-        if (!groups.has(p.topic)) groups.set(p.topic, []);
-        groups.get(p.topic).push(p);
-      });
-      groups.forEach((topicProblems, topic) => {
-        const og = document.createElement("optgroup");
-        og.label = topic;
-        topicProblems.forEach((p) => {
-          const opt = document.createElement("option");
-          opt.value = p.slug;
-          opt.dataset.baseLabel = p.title;
-          opt.textContent = p.title;
-          og.appendChild(opt);
+      try {
+        const items = await fetchJson("/api/problems");
+        problemSelect.innerHTML = "";
+        const groups = new Map();
+        items.forEach((p) => {
+          if (!groups.has(p.topic)) groups.set(p.topic, []);
+          groups.get(p.topic).push(p);
         });
-        problemSelect.appendChild(og);
-      });
-      await refreshProgress();
-      if (items.length > 0) {
-        await selectProblem(items[0].slug);
+        groups.forEach((topicProblems, topic) => {
+          const og = document.createElement("optgroup");
+          og.label = topic;
+          topicProblems.forEach((p) => {
+            const opt = document.createElement("option");
+            opt.value = p.slug;
+            opt.dataset.baseLabel = p.title;
+            opt.textContent = p.title;
+            og.appendChild(opt);
+          });
+          problemSelect.appendChild(og);
+        });
+        await refreshProgress();
+        if (items.length > 0) {
+          await selectProblem(items[0].slug);
+        }
+      } catch (err) {
+        problemTitle.textContent = "Không tải được danh sách bài tập";
+        showBannerError(runResultBox, err.message);
       }
     }
 
     async function selectProblem(slug) {
-      const pRes = await fetch(`/api/problems/${encodeURIComponent(slug)}`);
-      currentProblem = await pRes.json();
-      problemTitle.textContent = currentProblem.title;
-      problemTopic.textContent = currentProblem.topic;
-      problemDiff.textContent = `Độ khó: ${currentProblem.difficulty}`;
-      problemDesc.textContent = currentProblem.description;
+      try {
+        currentProblem = await fetchJson(`/api/problems/${encodeURIComponent(slug)}`);
+        problemTitle.textContent = currentProblem.title;
+        problemTopic.textContent = currentProblem.topic;
+        problemDiff.textContent = `Độ khó: ${currentProblem.difficulty}`;
+        problemDesc.textContent = currentProblem.description;
 
-      const sRes = await fetch("/api/sessions/start", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          student_code: studentCodeInput.value.trim() || "sv01",
-          problem_slug: slug,
-        }),
-      });
-      const session = await sRes.json();
-      pastedCharsBuffer = 0;
-      highlightedErrorLine = null;
-      codeEditor.value = session.last_code || currentProblem.starter_code;
-      updateLineNumbers();
-      syncSessionUI(session);
-      runResultBox.innerHTML = '<div class="muted">Bấm <strong>Chạy kiểm thử</strong> để kiểm tra kết quả.</div>';
-
-      const hRes = await fetch(`/api/sessions/${encodeURIComponent(session.session_id)}/hints`);
-      const pastHints = await hRes.json();
-      hintFeed.innerHTML = "";
-      if (pastHints.length === 0) {
-        hintFeed.innerHTML = '<div class="muted">Nhấn <strong>Xin gợi ý</strong> khi bạn gặp điểm mắc.</div>';
-      } else {
-        pastHints.reverse().forEach((h) => {
-          renderHintCard({
-            granted: !h.prompt_injection_detected,
-            granted_level: h.granted_level,
-            level_title: h.prompt_injection_detected ? "🛡️ Bộ lọc chống lộ đáp án" : `Mức ${h.granted_level}`,
-            hint_text: h.hint_text,
-            provider: h.provider,
-            latency_ms: h.latency_ms,
-            prompt_injection_detected: h.prompt_injection_detected,
-            output_filtered: h.output_filtered,
-            locked_reason: null,
-          });
+        const session = await fetchJson("/api/sessions/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            student_code: studentCodeInput.value.trim() || "sv01",
+            problem_slug: slug,
+          }),
         });
+        pastedCharsBuffer = 0;
+        highlightedErrorLine = null;
+        codeEditor.value = session.last_code || currentProblem.starter_code;
+        updateLineNumbers();
+        syncSessionUI(session);
+        runResultBox.innerHTML = '<div class="muted">Bấm <strong>Chạy kiểm thử</strong> để kiểm tra kết quả.</div>';
+
+        const pastHints = await fetchJson(`/api/sessions/${encodeURIComponent(session.session_id)}/hints?student_code=${encodeURIComponent(session.student_code)}`);
+        hintFeed.innerHTML = "";
+        if (pastHints.length === 0) {
+          hintFeed.innerHTML = '<div class="muted">Nhấn <strong>Xin gợi ý</strong> khi bạn gặp điểm mắc.</div>';
+        } else {
+          pastHints.reverse().forEach((h) => {
+            renderHintCard({
+              granted: !h.prompt_injection_detected,
+              granted_level: h.granted_level,
+              level_title: h.prompt_injection_detected ? "🛡️ Bộ lọc chống lộ đáp án" : `Mức ${h.granted_level}`,
+              hint_text: h.hint_text,
+              provider: h.provider,
+              latency_ms: h.latency_ms,
+              prompt_injection_detected: h.prompt_injection_detected,
+              output_filtered: h.output_filtered,
+              locked_reason: null,
+            });
+          });
+        }
+      } catch (err) {
+        showBannerError(runResultBox, err.message);
       }
     }
 
@@ -480,7 +540,7 @@
       runBtn.disabled = true;
       runBtn.textContent = "Đang chấm...";
       try {
-        const res = await fetch("/api/code/run", {
+        const data = await fetchJson("/api/code/run", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -490,7 +550,6 @@
           }),
         });
         pastedCharsBuffer = 0;
-        const data = await res.json();
         highlightedErrorLine = data.passed ? null : (data.error_line || null);
         updateLineNumbers();
         syncSessionUI(data.session);
@@ -498,6 +557,8 @@
         if (data.passed) {
           await refreshProgress();
         }
+      } catch (err) {
+        showBannerError(runResultBox, err.message);
       } finally {
         runBtn.disabled = false;
         runBtn.textContent = "Chạy kiểm thử";
@@ -564,17 +625,21 @@
           const btn = el("button", "verify-opt", optText);
           btn.type = "button";
           btn.addEventListener("click", async () => {
-            const vRes = await fetch("/api/sessions/verify-comprehension", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ session_id: currentSession.session_id, selected_index: idx }),
-            });
-            const vData = await vRes.json();
-            syncSessionUI(vData.session);
-            feedback.textContent = (vData.correct ? "✅ Chính xác! " : "❌ Chưa đúng. ") + vData.explanation;
-            feedback.style.color = vData.correct ? "var(--ok)" : "var(--err)";
-            if (vData.correct) {
-              card.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+            try {
+              const vData = await fetchJson("/api/sessions/verify-comprehension", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ session_id: currentSession.session_id, selected_index: idx }),
+              });
+              syncSessionUI(vData.session);
+              feedback.textContent = (vData.correct ? "✅ Chính xác! " : "❌ Chưa đúng. ") + vData.explanation;
+              feedback.style.color = vData.correct ? "var(--ok)" : "var(--err)";
+              if (vData.correct || vData.locked || vData.session.comprehension_locked) {
+                card.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+              }
+            } catch (err) {
+              feedback.textContent = err.message;
+              feedback.style.color = "var(--err)";
             }
           });
           card.appendChild(btn);
@@ -588,7 +653,7 @@
       if (!currentSession) return;
       hintBtn.disabled = true;
       try {
-        const res = await fetch("/api/hints/request", {
+        const data = await fetchJson("/api/hints/request", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -597,12 +662,22 @@
             question: questionInput.value,
           }),
         });
-        const data = await res.json();
         syncSessionUI(data.session);
         renderHintCard(data);
         if (!data.prompt_injection_detected) {
           questionInput.value = "";
         }
+      } catch (err) {
+        renderHintCard({
+          granted: false,
+          level_title: "⚠️ Không thể gửi yêu cầu gợi ý",
+          hint_text: err.message,
+          provider: "client",
+          latency_ms: 0,
+          prompt_injection_detected: false,
+          output_filtered: false,
+          locked_reason: null,
+        });
       } finally {
         hintBtn.disabled = false;
       }

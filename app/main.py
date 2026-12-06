@@ -1,17 +1,21 @@
 from __future__ import annotations
 
+import csv
+import io
 import json
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Path as PathParam
+from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlmodel import select
 
 from app.checker.ast_guard import normalized_code_hash
 from app.checker.sandbox import run_in_sandbox
+from app.config import get_settings
 from app.data.problems import COMPREHENSION_CHECKS
 from app.db import DBSessionDep, create_db_and_tables, seed_problems
 from app.models import (
@@ -39,7 +43,14 @@ from app.models import (
     VerifyComprehensionRequest,
     VerifyComprehensionResponse,
 )
-from app.tutor.state_machine import build_session_state, process_hint_request
+from app.tutor.state_machine import (
+    build_session_state,
+    check_code_run_rate_limit,
+    check_session_start_rate_limit,
+    is_ip_comprehension_locked,
+    process_hint_request,
+    record_ip_comprehension_lock,
+)
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
@@ -59,9 +70,25 @@ app = FastAPI(
 )
 
 
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    return response
+
+
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health(db: DBSessionDep) -> dict[str, object]:
+    problems_count = len(db.exec(select(Problem)).all())
+    settings = get_settings()
+    return {
+        "status": "ok",
+        "problems_seeded": problems_count,
+        "llm_ready": bool(settings.gemini_api_key or settings.groq_api_key),
+    }
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -110,16 +137,24 @@ def get_problem(slug: str, db: DBSessionDep) -> ProblemPublic:
     )
 
 
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client and request.client.host else "unknown"
+
+
 @app.get("/api/students/{student_code}/progress", response_model=StudentProgressResponse)
-def get_student_progress(student_code: str, db: DBSessionDep) -> StudentProgressResponse:
-    total_problems = len(db.exec(select(Problem)).all())
+def get_student_progress(
+    db: DBSessionDep,
+    student_code: str = PathParam(..., min_length=1, max_length=40),
+) -> StudentProgressResponse:
+    problems = db.exec(select(Problem)).all()
+    total_problems = len(problems)
     solved_sessions = db.exec(
         select(PracticeSession).where(
             PracticeSession.student_code == student_code,
             PracticeSession.solved == True,
         )
     ).all()
-    problem_map = {p.id: p.slug for p in db.exec(select(Problem)).all()}
+    problem_map = {p.id: p.slug for p in problems}
     solved_slugs = sorted(
         {problem_map[s.problem_id] for s in solved_sessions if s.problem_id in problem_map}
     )
@@ -132,8 +167,11 @@ def get_student_progress(student_code: str, db: DBSessionDep) -> StudentProgress
 
 
 @app.post("/api/sessions/start", response_model=SessionStateResponse)
-def start_session(payload: StartSessionRequest, db: DBSessionDep) -> SessionStateResponse:
-    student_code = (payload.student_code or "sv01").strip()[:40] or "sv01"
+def start_session(
+    payload: StartSessionRequest, request: Request, db: DBSessionDep
+) -> SessionStateResponse:
+    cleaned = "".join(ch for ch in (payload.student_code or "") if ch.isprintable() and ch not in "\r\n\t")
+    student_code = cleaned.strip()[:40] or "sv01"
     problem = db.exec(select(Problem).where(Problem.slug == payload.problem_slug)).first()
     if not problem or problem.id is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
@@ -148,6 +186,11 @@ def start_session(payload: StartSessionRequest, db: DBSessionDep) -> SessionStat
     ).first()
 
     if ps is None:
+        if not check_session_start_rate_limit(_client_ip(request)):
+            raise HTTPException(
+                status_code=429,
+                detail="Bạn đã tạo quá nhiều phiên mới trong thời gian ngắn. Vui lòng chờ 1 phút.",
+            )
         ps = PracticeSession(student_code=student_code, problem_id=problem.id)
         db.add(ps)
         db.commit()
@@ -157,10 +200,19 @@ def start_session(payload: StartSessionRequest, db: DBSessionDep) -> SessionStat
 
 
 @app.get("/api/sessions/{session_id}/hints", response_model=list[HintLogItem])
-def get_session_hints(session_id: str, db: DBSessionDep) -> list[HintLogItem]:
+def get_session_hints(
+    session_id: str,
+    db: DBSessionDep,
+    student_code: str = Query(default="", max_length=40),
+) -> list[HintLogItem]:
     ps = db.get(PracticeSession, session_id)
     if not ps:
         raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
+    if not student_code or student_code.strip() != ps.student_code:
+        raise HTTPException(
+            status_code=403,
+            detail="Cần cung cấp đúng mã sinh viên sở hữu phiên để xem lịch sử gợi ý.",
+        )
     logs = db.exec(
         select(HintLog)
         .where(HintLog.session_id == session_id)
@@ -183,10 +235,15 @@ def get_session_hints(session_id: str, db: DBSessionDep) -> list[HintLogItem]:
 
 
 @app.post("/api/code/run", response_model=RunCodeResponse)
-def run_code(payload: RunCodeRequest, db: DBSessionDep) -> RunCodeResponse:
+def run_code(payload: RunCodeRequest, request: Request, db: DBSessionDep) -> RunCodeResponse:
     ps = db.get(PracticeSession, payload.session_id)
     if not ps:
         raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
+    if not check_code_run_rate_limit(ps.student_code, client_ip=_client_ip(request)):
+        raise HTTPException(
+            status_code=429,
+            detail="Bạn đang chạy kiểm thử quá nhanh. Vui lòng chờ vài giây rồi thử lại.",
+        )
     problem = db.get(Problem, ps.problem_id)
     if not problem:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
@@ -200,7 +257,7 @@ def run_code(payload: RunCodeRequest, db: DBSessionDep) -> RunCodeResponse:
         hidden_tests=hidden_tests,
     )
 
-    c_hash = normalized_code_hash(payload.code)
+    c_hash = normalized_code_hash(payload.code, function_name=problem.function_name)
     pasted_chars = max(0, payload.pasted_chars)
     attempt = SubmissionAttempt(
         session_id=ps.id,
@@ -254,16 +311,23 @@ def run_code(payload: RunCodeRequest, db: DBSessionDep) -> RunCodeResponse:
 
 @app.post("/api/sessions/verify-comprehension", response_model=VerifyComprehensionResponse)
 def verify_comprehension(
-    payload: VerifyComprehensionRequest, db: DBSessionDep
+    payload: VerifyComprehensionRequest, request: Request, db: DBSessionDep
 ) -> VerifyComprehensionResponse:
     ps = db.get(PracticeSession, payload.session_id)
     if not ps:
         raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
+    if not ps.solved:
+        raise HTTPException(
+            status_code=400,
+            detail="Cần vượt qua 100% test case trước khi xác nhận câu hỏi hiểu thật.",
+        )
     problem = db.get(Problem, ps.problem_id)
     if not problem:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
 
+    client_ip = _client_ip(request)
     check = COMPREHENSION_CHECKS.get(problem.slug)
+    max_wrong = get_settings().max_comprehension_wrong_attempts
     if not check:
         ps.comprehension_passed = True
         db.add(ps)
@@ -271,9 +335,32 @@ def verify_comprehension(
         db.refresh(ps)
         return VerifyComprehensionResponse(
             correct=True,
+            locked=False,
+            attempts_remaining=max_wrong,
             explanation="Đã xác nhận hoàn thành.",
             session=build_session_state(db, ps, problem),
         )
+
+    if ps.comprehension_passed:
+        return VerifyComprehensionResponse(
+            correct=True,
+            locked=False,
+            attempts_remaining=max(0, max_wrong - ps.comprehension_attempts),
+            explanation=check["explanation"],
+            session=build_session_state(db, ps, problem),
+        )
+
+    if ps.comprehension_attempts >= max_wrong or is_ip_comprehension_locked(client_ip, problem.slug):
+        return VerifyComprehensionResponse(
+            correct=False,
+            locked=True,
+            attempts_remaining=0,
+            explanation=f"Đã khóa do trả lời sai {max_wrong} lần. {check['explanation']}",
+            session=build_session_state(db, ps, problem),
+        )
+
+    if payload.selected_index < 0 or payload.selected_index >= len(check["options"]):
+        raise HTTPException(status_code=400, detail="Lựa chọn không hợp lệ.")
 
     is_correct = payload.selected_index == check["correct_index"]
     if is_correct:
@@ -282,16 +369,41 @@ def verify_comprehension(
         db.add(ps)
         db.commit()
         db.refresh(ps)
+        return VerifyComprehensionResponse(
+            correct=True,
+            locked=False,
+            attempts_remaining=max(0, max_wrong - ps.comprehension_attempts),
+            explanation=check["explanation"],
+            session=build_session_state(db, ps, problem),
+        )
 
+    ps.comprehension_attempts += 1
+    ps.updated_at = datetime.now(UTC)
+    db.add(ps)
+    db.commit()
+    db.refresh(ps)
+    remaining = max(0, max_wrong - ps.comprehension_attempts)
+    locked = remaining == 0
+    if locked:
+        record_ip_comprehension_lock(client_ip, problem.slug)
+    explanation = (
+        f"Đã hết {max_wrong} lượt thử. Giải thích: {check['explanation']}"
+        if locked
+        else f"Chưa chính xác. Bạn còn {remaining} lượt thử trước khi câu hỏi bị khóa."
+    )
     return VerifyComprehensionResponse(
-        correct=is_correct,
-        explanation=check["explanation"],
+        correct=False,
+        locked=locked,
+        attempts_remaining=remaining,
+        explanation=explanation,
         session=build_session_state(db, ps, problem),
     )
 
 
 @app.post("/api/hints/request", response_model=HintResponse)
-def request_hint(payload: HintRequest, db: DBSessionDep) -> HintResponse:
+def request_hint(
+    payload: HintRequest, request: Request, db: DBSessionDep
+) -> HintResponse:
     ps = db.get(PracticeSession, payload.session_id)
     if not ps:
         raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
@@ -305,6 +417,7 @@ def request_hint(payload: HintRequest, db: DBSessionDep) -> HintResponse:
         problem=problem,
         target_level=payload.target_level,
         question=payload.question,
+        client_ip=_client_ip(request),
     )
 
 
@@ -324,9 +437,13 @@ def dashboard_summary(db: DBSessionDep) -> DashboardSummaryResponse:
         if h.prompt_injection_detected:
             injections_by_session[h.session_id] = injections_by_session.get(h.session_id, 0) + 1
 
+    sessions_by_problem: dict[int, list[PracticeSession]] = {}
+    for s in sessions:
+        sessions_by_problem.setdefault(s.problem_id, []).append(s)
+
     problem_stats: list[ProblemStatsItem] = []
     for p in problems:
-        p_sessions = [s for s in sessions if s.problem_id == p.id]
+        p_sessions = sessions_by_problem.get(p.id or -1, [])
         p_attempts = sum(attempts_by_session.get(s.id, 0) for s in p_sessions)
         p_solved = sum(1 for s in p_sessions if s.solved)
         avg_lvl = (
@@ -389,4 +506,52 @@ def dashboard_summary(db: DBSessionDep) -> DashboardSummaryResponse:
         output_filtered_count=sum(1 for h in hints if h.output_filtered),
         problem_stats=problem_stats,
         student_stats=student_stats,
+    )
+
+
+def _csv_safe(value: object) -> str:
+    """Neutralize leading spreadsheet formula characters (=, +, -, @, tab, cr)."""
+    text = str(value)
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{text}"
+    return text
+
+
+@app.get("/api/dashboard/export.csv")
+def export_dashboard_csv(db: DBSessionDep) -> Response:
+    summary = dashboard_summary(db)
+    buf = io.StringIO()
+    buf.write("\ufeff")
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "student_code",
+            "sessions_count",
+            "solved_count",
+            "comprehension_verified_count",
+            "attempts_count",
+            "max_hint_level_used",
+            "level_3_4_count",
+            "injection_attempts",
+            "paste_events_count",
+        ]
+    )
+    for row in summary.student_stats:
+        writer.writerow(
+            [
+                _csv_safe(row.student_code),
+                row.sessions_count,
+                row.solved_count,
+                row.comprehension_verified_count,
+                row.attempts_count,
+                row.max_hint_level_used,
+                row.level_3_4_count,
+                row.injection_attempts,
+                row.paste_events_count,
+            ]
+        )
+    return Response(
+        content=buf.getvalue().encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="stepwise_analytics.csv"'},
     )

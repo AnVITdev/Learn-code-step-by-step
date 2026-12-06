@@ -8,7 +8,7 @@ An interactive Python learning workspace powered by **deterministic AST verifica
 
 > Built by **Team StepWise** for **SoDiTEC Hackathon 2026** (Track 3: Step-by-Step Guided Practice).
 
-![Architecture Flow](assets/architecture-flow.svg)
+![Architecture Flow](assets/diagrams/system-architecture.svg)
 
 ## Why StepWise Surpasses Raw AI Chatbots (ChatGPT / Gemini Web)
 1. **Zero-Hallucination Error Localization**: Validates Python AST and executes public + hidden tests in an isolated subprocess (`python -I`, 2s timeout) to pinpoint the exact failing line and produce a step-by-step **Execution Trace**.
@@ -17,7 +17,7 @@ An interactive Python learning workspace powered by **deterministic AST verifica
 4. **True Comprehension Check & Telemetry**: Passing all tests triggers a problem-specific **Mini Verification Question**, while paste telemetry and guardrail blocks surface on the Instructor Dashboard (`/dashboard`).
 5. **$0 Operating Cost**: Deterministic pre-checking cuts LLM tokens by 60–70%, running smoothly on Gemini Free Tier (`google-genai`), Groq fallback, or an offline Deterministic Socratic Engine.
 
-## Quickstart (Run Locally)
+## Quickstart (Run Locally — Python 3.11+)
 
 ### Option 1: Using `uv` (Recommended)
 ```bash
@@ -25,24 +25,34 @@ An interactive Python learning workspace powered by **deterministic AST verifica
 git clone https://github.com/AnVITdev/Learn-code-step-by-step.git
 cd Learn-code-step-by-step
 
-# 2. Install dependencies
+# 2. Install uv (skip if already installed)
+# Windows PowerShell: powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+# macOS/Linux:        curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# 3. Install dependencies and start the server
 uv sync
+uv run uvicorn app.main:app --reload
+```
+*(Optional: copy `.env.example` to `.env` to add `GEMINI_API_KEY` / `GROQ_API_KEY`. Without API keys, the app runs offline using its Deterministic Socratic Engine.)*
 
-# 3. (Optional) Configure Gemini / Groq API keys
-# Windows PowerShell: copy .env.example .env
-# macOS/Linux:        cp .env.example .env
-# Note: Works offline even without API keys (uses Deterministic Socratic Fallback).
+### Option 2: Using standard `pip` (no activation script needed)
 
-# 4. Start the development server
-uv run fastapi dev app/main.py
+**Windows (PowerShell / CMD):**
+```powershell
+git clone https://github.com/AnVITdev/Learn-code-step-by-step.git
+cd Learn-code-step-by-step
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m uvicorn app.main:app --reload
 ```
 
-### Option 2: Using standard `pip`
+**macOS / Linux:**
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+git clone https://github.com/AnVITdev/Learn-code-step-by-step.git
+cd Learn-code-step-by-step
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn app.main:app --reload
 ```
 
 Open in your browser:
@@ -65,6 +75,5 @@ uv run pytest -v
 ```
 
 ## Documentation
-- **Vietnamese**: [Architecture](docs/vi/ARCHITECTURE.md) · [Task Board](docs/vi/TASKS_BOARD.md) · [Skills Review](docs/vi/SKILLS_REVIEW.md) · [Skills Audit](docs/vi/SKILLS_AUDIT.md)
-- **English**: [Architecture](docs/en/ARCHITECTURE.md) *(more translations tracked in `T11`)*
-- **Root Specs**: [SPEC.md](SPEC.md) · [AGENTS.md](AGENTS.md)
+- **Specifications**: [SPEC.md](SPEC.md)
+- **Architecture & Diagrams**: [Architecture](docs/vi/ARCHITECTURE.md) · [Visual System Diagrams (SVG)](docs/vi/SYSTEM_DIAGRAMS.md)

@@ -1,5 +1,5 @@
-from functools import lru_cache
 import os
+from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -20,7 +20,11 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
     database_url: str = _default_database_url()
-    rate_limit_hints_per_minute: int = 12
+    rate_limit_hints_per_minute: int = 20
+    rate_limit_runs_per_minute: int = 30
+    rate_limit_sessions_per_minute: int = 15
+    hint_cooldown_seconds: int = 15
+    max_comprehension_wrong_attempts: int = 2
     sandbox_timeout_seconds: float = 2.0
 
 

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 960" width="1220" height="960" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#d97706"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7c3aed"/>
+    </marker>
+  </defs>
+  <rect width="1220" height="960" fill="#ffffff" rx="12"/>
+  <text x="36" y="40" fill="#0f172a" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700">Sơ Đồ Cây Thư Mục &amp; Module Mã Nguồn (app/)</text>
+  <text x="36" y="64" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="13">Bản đồ mind-map từng file trong thư mục app/ cùng mô tả vai trò thực tế</text>
+
+<rect x="36" y="430" width="184" height="104" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="128.0" y="459.3" fill="#1e3a8a" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="128.0" dy="0">stepwise/app/</tspan></text>
+  <text x="128.0" y="478.3" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="128.0" dy="0">Toàn bộ mã nguồn</tspan><tspan x="128.0" dy="15.5">Backend FastAPI &amp; Giao</tspan><tspan x="128.0" dy="15.5">diện Web</tspan></text>
+<path d="M 220 482 C 254 482, 254 215.0, 284 215.0" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrow)"/>
+<rect x="288" y="183.0" width="220" height="64" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="398.0" y="217.6" fill="#1e40af" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="398.0" dy="0">Lõi Ứng Dụng (app/)</tspan></text>
+<path d="M 508 215.0 C 544 215.0, 544 113.0, 576 113.0" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="580" y="84" width="600" height="58" rx="9" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/>
+<rect x="588" y="92" width="232" height="42" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1"/>
+<text x="704" y="118" fill="#1e40af" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">main.py</text>
+<text x="838" y="109" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start"><tspan x="838" dy="0">App FastAPI, middleware bảo</tspan><tspan x="838" dy="16">mật &amp; 10 routes</tspan></text>
+<path d="M 508 215.0 C 544 215.0, 544 181.0, 576 181.0" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="580" y="152" width="600" height="58" rx="9" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/>
+<rect x="588" y="160" width="232" height="42" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1"/>
+<text x="704" y="186" fill="#1e40af" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">config.py</text>
+<text x="838" y="177" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start"><tspan x="838" dy="0">Đọc .env, API keys &amp; ngưỡng</tspan><tspan x="838" dy="16">giới hạn</tspan></text>
+<path d="M 508 215.0 C 544 215.0, 544 249.0, 576 249.0" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="580" y="220" width="600" height="58" rx="9" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/>
+<rect x="588" y="228" width="232" height="42" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1"/>
+<text x="704" y="254" fill="#1e40af" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">db.py</text>
+<text x="838" y="245" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start"><tspan x="838" dy="0">Engine SQLModel &amp; nạp 18 bài</tspan><tspan x="838" dy="16">tập mẫu</tspan></text>
+<path d="M 508 215.0 C 544 215.0, 544 317.0, 576 317.0" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="580" y="288" width="600" height="58" rx="9" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/>
+<rect x="588" y="296" width="232" height="42" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1"/>
+<text x="704" y="322" fill="#1e40af" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">models.py</text>
+<text x="838" y="313" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start"><tspan x="838" dy="0">4 bảng dữ liệu &amp; schema</tspan><tspan x="838" dy="16">Request/Response</tspan></text>
+<path d="M 220 482 C 254 482, 254 439.0, 284 439.0" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#arrow)"/>
+<rect x="288" y="407.0" width="220" height="64" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  <text x="398.0" y="441.6" fill="#065f46" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="398.0" dy="0">Kiểm Chứng (checker/)</tspan></text>
+<path d="M 508 439.0 C 544 439.0, 544 405.0, 576 405.0" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="580" y="376" width="600" height="58" rx="9" fill="#ffffff" stroke="#059669" stroke-width="1.6"/>
+<rect x="588" y="384" width="232" height="42" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1"/>
+<text x="704" y="410" fill="#065f46" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">ast_guard.py</text>
+<text x="838" y="401" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start"><tspan x="838" dy="0">Quét AST chặn mã độc &amp; băm</tspan><tspan x="838" dy="16">code chuẩn hóa</tspan></text>
+<path d="M 508 439.0 C 544 439.0, 544 473.0, 576 473.0" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="580" y="444" width="600" height="58" rx="9" fill="#ffffff" stroke="#059669" stroke-width="1.6"/>
+<rect x="588" y="452" width="232" height="42" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1"/>
+<text x="704" y="478" fill="#065f46" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">sandbox.py</text>
+<text x="838" y="469" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start"><tspan x="838" dy="0">Chạy python -I, so test &amp;</tspan><tspan x="838" dy="16">sys.settrace</tspan></text>
+<path d="M 220 482 C 254 482, 254 629.0, 284 629.0" fill="none" stroke="#d97706" stroke-width="2.4" marker-end="url(#arrow)"/>
+<rect x="288" y="597.0" width="220" height="64" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+  <text x="398.0" y="631.5" fill="#92400e" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="398.0" dy="0">Gia Sư AI (tutor/)</tspan></text>
+<path d="M 508 629.0 C 544 629.0, 544 561.0, 576 561.0" fill="none" stroke="#d97706" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="580" y="532" width="600" height="58" rx="9" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/>
+<rect x="588" y="540" width="232" height="42" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1"/>
+<text x="704" y="566" fill="#92400e" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">state_machine.py</text>
+<text x="838" y="557" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start"><tspan x="838" dy="0">Khóa 4 mức, Effort/Cooldown</tspan><tspan x="838" dy="16">&amp; Rate Limit</tspan></text>
+<path d="M 508 629.0 C 544 629.0, 544 629.0, 576 629.0" fill="none" stroke="#d97706" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="580" y="600" width="600" height="58" rx="9" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/>
+<rect x="588" y="608" width="232" height="42" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1"/>
+<text x="704" y="634" fill="#92400e" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">guardrail.py</text>
+<text x="838" y="625" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start"><tspan x="838" dy="0">Chặn xin đáp án &amp; lọc code</tspan><tspan x="838" dy="16">rò rỉ đầu ra</tspan></text>
+<path d="M 508 629.0 C 544 629.0, 544 697.0, 576 697.0" fill="none" stroke="#d97706" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="580" y="668" width="600" height="58" rx="9" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/>
+<rect x="588" y="676" width="232" height="42" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1"/>
+<text x="704" y="702" fill="#92400e" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">llm_router.py</text>
+<text x="838" y="693" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start"><tspan x="838" dy="0">Gọi Gemini → Groq → Bộ gợi ý</tspan><tspan x="838" dy="16">Offline</tspan></text>
+<path d="M 220 482 C 254 482, 254 853.0, 284 853.0" fill="none" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrow)"/>
+<rect x="288" y="821.0" width="220" height="64" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+  <text x="398.0" y="855.5" fill="#5b21b6" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="398.0" dy="0">Dữ Liệu &amp; UI</tspan></text>
+<path d="M 508 853.0 C 544 853.0, 544 785.0, 576 785.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="580" y="756" width="600" height="58" rx="9" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/>
+<rect x="588" y="764" width="232" height="42" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+<text x="704" y="790" fill="#5b21b6" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">data/problems.py</text>
+<text x="838" y="781" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start"><tspan x="838" dy="0">18 bài tập, test ẩn &amp; câu</tspan><tspan x="838" dy="16">hỏi hiểu thật</tspan></text>
+<path d="M 508 853.0 C 544 853.0, 544 853.0, 576 853.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="580" y="824" width="600" height="58" rx="9" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/>
+<rect x="588" y="832" width="232" height="42" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+<text x="704" y="858" fill="#5b21b6" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">templates/workspace.html</text>
+<text x="838" y="849" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start"><tspan x="838" dy="0">Giao diện IDE 2 cột dành cho</tspan><tspan x="838" dy="16">sinh viên</tspan></text>
+<path d="M 508 853.0 C 544 853.0, 544 921.0, 576 921.0" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="580" y="892" width="600" height="58" rx="9" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/>
+<rect x="588" y="900" width="232" height="42" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+<text x="704" y="926" fill="#5b21b6" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">templates/dashboard.html</text>
+<text x="838" y="917" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start"><tspan x="838" dy="0">Dashboard thống kê dành cho</tspan><tspan x="838" dy="16">giảng viên</tspan></text>
+</svg>

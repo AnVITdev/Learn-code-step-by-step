@@ -1,10 +1,15 @@
 # StepWise (`Learn code step by step`) — ARCHITECTURE.md
 
-> Mốc `0-spec` | Thiết kế trước khi viết code theo Slide Vibecoding (trang 25–26).
+> Mốc `0-spec` | Thiết kế trước khi viết code theo Slide Vibecoding (trang 25–26).  
+> Xem thêm bộ sơ đồ Mermaid trực quan (System Architecture, Sequence Diagram, Execution Pipeline, State Machine): [SYSTEM_DIAGRAMS.md](SYSTEM_DIAGRAMS.md)
 
 ---
 
 ## 1. Sơ đồ luồng dữ liệu (Text Dataflow)
+
+![Kiến trúc tổng thể hệ thống StepWise](../../assets/diagrams/system-architecture.svg)
+
+![Hai đường ống xử lý chạy code và xin gợi ý](../../assets/diagrams/hint-pipeline.svg)
 
 ```text
 [Trình duyệt Sinh viên / Giảng viên]

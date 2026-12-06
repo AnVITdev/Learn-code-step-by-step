@@ -37,7 +37,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Kết quả hiện tại nhỏ hơn nhiều so với 32 khi `c = 0`. Vì sao phép cộng `+ 32` lại không được cộng sau phép chia?",
                 "level_2": "Hãy kiểm tra lại cặp dấu ngoặc trong biểu thức tính độ F ở câu lệnh `return`.",
                 "level_3": "Trong Python, dấu ngoặc `()` có độ ưu tiên cao nhất, sau đó tới `*` và `/`, cuối cùng mới tới `+` và `-`.",
-                "level_4": "Hãy bỏ cặp ngoặc đang gom `5 + 32` lại để phép nhân chia `c * 9 / 5` thực hiện trước khi cộng thêm `32`.",
+                "level_4": "Hãy bỏ cặp dấu ngoặc đang nhóm hai hằng số ở vế cuối lại, để phép nhân và phép chia với nhiệt độ C được thực hiện trước rồi mới cộng thêm hằng số bù.",
             }
         ],
     },
@@ -83,7 +83,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Với `width=3, height=4`, giá trị diện tích đúng là 12 nhưng giá trị chu vi đang bị tính sai. Bạn nhìn thấy phép nhân `* 2` đang tác động vào biến nào không?",
                 "level_2": "Kiểm tra dòng tính `perimeter` và kiểu dữ liệu trả về (JSON test so sánh danh sách `[chu_vi, dien_tich]`).",
                 "level_3": "Phép `*` luôn thực hiện trước `+`, nên `width + height * 2` chỉ nhân đôi `height`. Ngoài ra hãy để ý kiểu trả về khớp list `[chu_vi, dien_tich]`.",
-                "level_4": "Hãy bọc `width + height` trong ngoặc trước khi nhân `2`, và trả về `[perimeter, area]`.",
+                "level_4": "Ở dòng tính chu vi, hãy nhóm tổng của chiều rộng và chiều cao bằng dấu ngoặc trước khi nhân đôi; đồng thời trả về kết quả dạng danh sách gồm chu vi rồi đến diện tích.",
             }
         ],
     },
@@ -127,7 +127,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Kết quả đang lớn hơn thực tế rất nhiều! Trong 3 biến tách chữ số, biến nào đang lấy cả hai chữ số thay vì chỉ hàng đơn vị?",
                 "level_2": "Kiểm tra dòng gán giá trị cho biến `ones`.",
                 "level_3": "Toán tử `// 10` bỏ đi chữ số cuối (trả về phần thương), còn toán tử `% 10` mới lấy phần dư chính là chữ số hàng đơn vị.",
-                "level_4": "Ở dòng tính `ones`, hãy đổi phép toán sang phép chia lấy dư cho `10` thay vì chia nguyên.",
+                "level_4": "Ở dòng tính chữ số hàng đơn vị, hãy thay phép chia lấy nguyên bằng phép chia lấy phần dư cho 10.",
             }
         ],
     },
@@ -456,7 +456,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Hàm hoạt động tốt với chữ thường, nhưng chuyện gì xảy ra nếu chuỗi đầu vào có ký tự viết HOA như `'A'` hoặc `'E'`?",
                 "level_2": "Kiểm tra lại điều kiện so sánh ký tự `ch` với tập nguyên âm trong vòng lặp.",
                 "level_3": "Trong Python, `'A' != 'a'`. Phương thức `.lower()` chuyển chuỗi hoặc ký tự về chữ thường trước khi đối chiếu.",
-                "level_4": "Hãy chuẩn hóa `text` hoặc `ch` bằng `.lower()` trước khi kiểm tra nằm trong `'aeiou'`.",
+                "level_4": "Hãy chuyển chuỗi đầu vào (hoặc từng ký tự đang xét) về dạng chữ thường trước khi đối chiếu với tập nguyên âm.",
             }
         ],
     },
@@ -535,7 +535,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Với `'  hello   world  '`, hàm đang đếm ra nhiều hơn 2 từ! Tại sao `.split(' ')` lại sinh ra các chuỗi rỗng?",
                 "level_2": "Kiểm tra cách gọi phương thức `.split(' ')` trong lệnh `return`.",
                 "level_3": "`s.split(' ')` tách theo TỪNG dấu cách đơn lẻ nên sinh ra chuỗi rỗng `''` khi có nhiều dấu cách liền nhau. Ngược lại, `s.split()` (không truyền tham số) tự gom mọi khoảng trắng và bỏ khoảng trắng đầu/cuối.",
-                "level_4": "Hãy bỏ tham số `' '` bên trong `.split()` để Python tự tách từ theo cụm khoảng trắng.",
+                "level_4": "Hãy gọi phương thức tách từ với cấu hình mặc định (không truyền ký tự tách cố định) để Python tự gom nhiều khoảng trắng liên tiếp.",
             }
         ],
     },
@@ -624,7 +624,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Với `[5, 5, 3]`, hàm trả về `5` thay vì `3`. Nguyên nhân nào khiến giá trị lớn nhất bị đếm 2 lần?",
                 "level_2": "Kiểm tra bước sắp xếp `sorted(nums)` trước khi lấy phần tử `[-2]`.",
                 "level_3": "Danh sách đầu vào có thể chứa các giá trị trùng lặp. Cấu trúc `set(...)` giúp lọc chỉ giữ lại các giá trị phân biệt trước khi sắp xếp.",
-                "level_4": "Hãy loại bỏ phần tử trùng lặp bằng `set(nums)` trước khi sắp xếp và kiểm tra độ dài tối thiểu bằng `2`.",
+                "level_4": "Hãy lọc danh sách để chỉ giữ lại các giá trị phân biệt trước khi sắp xếp, rồi kiểm tra số lượng giá trị phân biệt có đủ từ hai trở lên hay không trước khi lấy phần tử lớn nhì.",
             }
         ],
     },
@@ -668,7 +668,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Vì sao `list(set(items))` bỏ được phần tử trùng nhưng thứ tự các phần tử lại bị xáo trộn?",
                 "level_2": "Kiểm tra việc dùng `set(items)` làm kết quả trả về trực tiếp.",
                 "level_3": "`set` trong Python là tập hợp không đảm bảo thứ tự ban đầu. Để giữ thứ tự, ta cần duyệt lần lượt qua `items` và ghi nhớ phần tử đã gặp.",
-                "level_4": "Hãy dùng một list `result` và một tập `seen`: khi duyệt từng phần tử trong `items`, nếu phần tử chưa nằm trong `seen` thì thêm vào cả `seen` và `result`.",
+                "level_4": "Hãy khởi tạo một danh sách kết quả và một tập hợp đánh dấu phần tử đã gặp; khi duyệt tuần tự đầu vào, chỉ bổ sung phần tử vào kết quả và tập đánh dấu nếu nó chưa từng xuất hiện.",
             }
         ],
     },
@@ -758,7 +758,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Với `n = 6`, hàm trả về `5` (tức `F(5)`) thay vì `8`. Vòng lặp đang chạy thiếu mất mấy bước?",
                 "level_2": "Kiểm tra cận trên trong `for _ in range(2, n):`.",
                 "level_3": "`range(2, n)` chỉ chạy tới `n - 1`, nên biến `b` mới tính tới `F(n - 1)` chứ chưa chạm tới `F(n)`.",
-                "level_4": "Hãy tăng cận trên của `range` lên `n + 1` để vòng lặp thực hiện đủ bước tới số Fibonacci thứ `n`.",
+                "level_4": "Hãy điều chỉnh cận trên của vòng lặp tăng thêm một đơn vị so với hiện tại để vòng lặp thực hiện đủ số bước tính tới phần tử thứ n.",
             }
         ],
     },
@@ -836,33 +836,33 @@ COMPREHENSION_CHECKS: dict[str, dict] = {
     "var-rectangle-area": {
         "question": "Với `width = 3, height = 4`, vì sao `width + height * 2` không ra chu vi đúng?",
         "options": [
-            "Phép nhân `*` chạy trước `+`, chỉ nhân đôi `height`",
             "Biến `width` bị ghi đè thành 0",
+            "Phép nhân `*` chạy trước `+`, chỉ nhân đôi `height`",
             "Tuple không lưu được 2 số nguyên",
         ],
-        "correct_index": 0,
+        "correct_index": 1,
         "explanation": "Cần `(width + height) * 2` để cộng hai cạnh trước khi nhân đôi.",
     },
     "var-swap-digits": {
         "question": "Để lấy chữ số hàng đơn vị của số nguyên dương `n = 405`, biểu thức nào đúng?",
-        "options": ["n % 10", "n // 10", "n // 100"],
-        "correct_index": 0,
+        "options": ["n // 10", "n // 100", "n % 10"],
+        "correct_index": 2,
         "explanation": "`405 % 10` trả về phần dư `5`, chính là chữ số hàng đơn vị.",
     },
     "branch-leap-year": {
         "question": "Vì sao phải kiểm tra `year % 400 == 0` và `year % 100 == 0` trước `year % 4 == 0`?",
         "options": [
-            "Vì mọi năm chia hết cho 100 hay 400 đều chia hết cho 4, nếu xét `% 4` trước sẽ bị nuốt nhánh",
             "Vì toán tử `% 4` chạy chậm hơn `% 400`",
+            "Vì mọi năm chia hết cho 100 hay 400 đều chia hết cho 4, nếu xét `% 4` trước sẽ bị nuốt nhánh",
             "Vì Python cấm dùng `elif` với số lớn",
         ],
-        "correct_index": 0,
+        "correct_index": 1,
         "explanation": "Năm `1900` chia hết cho 4 nhưng lại chia hết cho 100 (không chia hết 400) nên không nhuận.",
     },
     "branch-grade-letter": {
         "question": "Nếu đặt `if score >= 4.0: return 'D'` lên đầu chuỗi `if/elif`, đầu vào `score = 9.0` trả về gì?",
-        "options": ["'D' vì 9.0 >= 4.0 đúng ngay nhánh đầu", "'A' vì 9.0 >= 8.5", "'F'"],
-        "correct_index": 0,
+        "options": ["'A' vì 9.0 >= 8.5", "'F'", "'D' vì 9.0 >= 4.0 đúng ngay nhánh đầu"],
+        "correct_index": 2,
         "explanation": "Chuỗi `if/elif` dừng ngay ở điều kiện ĐẦU TIÊN đúng, nên phải xếp ngưỡng cao xuống thấp.",
     },
     "branch-triangle-valid": {
@@ -884,31 +884,31 @@ COMPREHENSION_CHECKS: dict[str, dict] = {
     "loop-factorial": {
         "question": "Vì sao biến tích lũy `result` của phép tính giai thừa phải khởi tạo bằng `1` thay vì `0`?",
         "options": [
-            "Mọi số nhân với 0 đều bằng 0, còn 1 là phần tử đơn vị của phép nhân",
             "0! bằng 0",
+            "Mọi số nhân với 0 đều bằng 0, còn 1 là phần tử đơn vị của phép nhân",
             "Python không cho nhân với biến bằng 0",
         ],
-        "correct_index": 0,
+        "correct_index": 1,
         "explanation": "Khởi tạo `result = 1` giúp giữ nguyên tích sau từng bước nhân và đúng luôn cho `0! = 1`.",
     },
     "loop-is-prime": {
         "question": "Đặt `else: return True` bên trong vòng `for` của `is_prime(9)` gây lỗi gì?",
         "options": [
-            "Thoát sớm trả về True ngay khi 9 không chia hết cho 2, bỏ qua kiểm tra 3",
             "Gây vòng lặp vô tận",
             "Luôn trả về False với mọi số",
+            "Thoát sớm trả về True ngay khi 9 không chia hết cho 2, bỏ qua kiểm tra 3",
         ],
-        "correct_index": 0,
+        "correct_index": 2,
         "explanation": "Chỉ kết luận là số nguyên tố SAU KHI kiểm tra hết toàn bộ ước có thể.",
     },
     "string-count-vowels": {
         "question": "Vì sao cần gọi `.lower()` khi đếm nguyên âm trong chuỗi `'AEIOU'`?",
         "options": [
-            "Python phân biệt chữ hoa và thường (`'A' not in 'aeiou'`)",
             "`.lower()` tự động xóa khoảng trắng",
+            "Python phân biệt chữ hoa và thường (`'A' not in 'aeiou'`)",
             "Chuỗi chữ hoa không dùng được vòng `for`",
         ],
-        "correct_index": 0,
+        "correct_index": 1,
         "explanation": "`'A'` khác `'a'` trong Python nên cần chuẩn hóa về chữ thường trước khi đối chiếu.",
     },
     "string-palindrome": {
@@ -924,61 +924,61 @@ COMPREHENSION_CHECKS: dict[str, dict] = {
     "string-word-count": {
         "question": "Khác biệt chính giữa `sentence.split(' ')` và `sentence.split()` khi có nhiều dấu cách liên tiếp là gì?",
         "options": [
-            "`split()` tự gom nhiều khoảng trắng và bỏ khoảng trắng đầu/cuối, còn `split(' ')` tạo ra chuỗi rỗng `''`",
             "`split(' ')` nhanh hơn và luôn đúng",
             "Cả hai cho kết quả giống hệt nhau",
+            "`split()` tự gom nhiều khoảng trắng và bỏ khoảng trắng đầu/cuối, còn `split(' ')` tạo ra chuỗi rỗng `''`",
         ],
-        "correct_index": 0,
+        "correct_index": 2,
         "explanation": "`.split()` không đối số tách theo cụm whitespace bất kỳ.",
     },
     "list-filter-positive": {
         "question": "Chuyện gì xảy ra khi gọi `nums.remove(x)` ngay trong vòng `for x in nums:` trên `[-1, -2, 3]`?",
         "options": [
-            "Khi xóa `-1`, phần tử `-2` dồn lên chỉ số 0 nên vòng lặp nhảy cóc sang `3`, bỏ sót `-2`",
             "Python báo lỗi SyntaxError",
+            "Khi xóa `-1`, phần tử `-2` dồn lên chỉ số 0 nên vòng lặp nhảy cóc sang `3`, bỏ sót `-2`",
             "Danh sách tự động sắp xếp tăng dần",
         ],
-        "correct_index": 0,
+        "correct_index": 1,
         "explanation": "Không nên vừa duyệt vừa xóa trực tiếp trên cùng một list; hãy tạo list kết quả mới.",
     },
     "list-second-largest": {
         "question": "Với đầu vào `[5, 5, 3]`, vì sao dùng `set(nums)` trước khi `sorted(...)` giải quyết được bài toán?",
         "options": [
-            "`set` loại bỏ giá trị 5 bị lặp để `[-2]` lấy đúng số lớn nhì phân biệt là 3",
             "`set` tự động nhân đôi số phần tử",
             "`sorted()` không sắp xếp được list có số trùng",
+            "`set` loại bỏ giá trị 5 bị lặp để `[-2]` lấy đúng số lớn nhì phân biệt là 3",
         ],
-        "correct_index": 0,
+        "correct_index": 2,
         "explanation": "`sorted(set([5, 5, 3]))` cho `[3, 5]`, phần tử `[-2]` là `3`.",
     },
     "list-remove-duplicates": {
         "question": "Vì sao `list(set(items))` không đạt yêu cầu của bài `unique_preserve_order`?",
         "options": [
-            "`set` không giữ thứ tự xuất hiện ban đầu của phần tử",
             "`set` không xóa được phần tử trùng",
+            "`set` không giữ thứ tự xuất hiện ban đầu của phần tử",
             "`list(set(...))` luôn trả về rỗng",
         ],
-        "correct_index": 0,
+        "correct_index": 1,
         "explanation": "Cần duyệt tuần tự kết hợp `seen = set()` và `result = []` để giữ thứ tự đầu tiên.",
     },
     "func-gcd": {
         "question": "Khi viết tuần tự `a = b` rồi `b = a % b`, lỗi logic nằm ở đâu?",
         "options": [
-            "Giá trị cũ của `a` bị ghi đè thành `b` trước khi tính `a % b` nên `b` lập tức thành 0",
             "Toán tử `%` không chạy trong vòng `while`",
             "Vòng `while` chạy ngược dấu",
+            "Giá trị cũ của `a` bị ghi đè thành `b` trước khi tính `a % b` nên `b` lập tức thành 0",
         ],
-        "correct_index": 0,
+        "correct_index": 2,
         "explanation": "Tuple unpacking `a, b = b, a % b` tính cả vế phải trước rồi mới gán đồng thời.",
     },
     "func-fibonacci-nth": {
         "question": "Với `n = 6`, vì sao `for _ in range(2, n):` chỉ tính tới `F(5) = 5` thay vì `F(6) = 8`?",
         "options": [
-            "`range(2, 6)` chỉ chạy 4 lần (2, 3, 4, 5), thiếu bước thứ 6",
             "Giá trị khởi tạo `a, b = 0, 1` bị ngược",
+            "`range(2, 6)` chỉ chạy 4 lần (2, 3, 4, 5), thiếu bước thứ 6",
             "Hàm thiếu `return b`",
         ],
-        "correct_index": 0,
+        "correct_index": 1,
         "explanation": "Cần `range(2, n + 1)` để lặp đủ tới chỉ số `n`.",
     },
     "func-merge-sorted": {

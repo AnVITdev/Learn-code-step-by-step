@@ -85,6 +85,7 @@
       <span style="color:var(--muted);font-size:13px;margin-left:8px;">Theo dõi lỗ hổng kiến thức &amp; cảnh báo lạm dụng AI</span>
     </div>
     <div style="display:flex;gap:8px;">
+      <a href="/api/dashboard/export.csv" class="btn">Xuất CSV</a>
       <button id="refreshBtn" class="btn" type="button">Làm mới số liệu</button>
       <a href="/" class="btn btn-primary">Quay lại Workspace</a>
     </div>
@@ -147,10 +148,13 @@
     }
 
     async function loadSummary() {
-      const res = await fetch("/api/dashboard/summary");
-      const d = await res.json();
-
       const kpiGrid = document.getElementById("kpiGrid");
+      try {
+        const res = await fetch("/api/dashboard/summary");
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const d = await res.json();
       kpiGrid.innerHTML = "";
       const kpis = [
         ["Số phiên làm bài", `${d.total_sessions} (Pass: ${d.solved_sessions})`],
@@ -211,6 +215,13 @@
         tr.appendChild(cell(String(p.high_dependency_count), p.high_dependency_count > 0 ? "pill pill-warn" : ""));
         pBody.appendChild(tr);
       });
+      } catch (err) {
+        kpiGrid.innerHTML = "";
+        const box = document.createElement("div");
+        box.className = "kpi";
+        box.textContent = `Không tải được dữ liệu thống kê (${err.message}).`;
+        kpiGrid.appendChild(box);
+      }
     }
 
     document.getElementById("refreshBtn").addEventListener("click", loadSummary);

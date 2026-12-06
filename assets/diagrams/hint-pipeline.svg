@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 760" width="1360" height="760" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#d97706"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7c3aed"/>
+    </marker>
+  </defs>
+  <rect width="1360" height="760" fill="#ffffff" rx="12"/>
+  <text x="36" y="40" fill="#0f172a" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700">Hai Đường Ống Xử Lý Cốt Lõi: Chạy Code &amp; Xin Gợi Ý</text>
+  <text x="36" y="64" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="13">Đường ống A (/api/code/run — 7 bước) và Đường ống B (/api/hints/request — 7 bước) kèm các nhánh bị chặn màu đỏ</text>
+
+<rect x="28" y="88" width="1304" height="302" rx="12" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.6"/>
+<text x="48" y="114" fill="#047857" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700">ĐƯỜNG ỐNG A: KIỂM CHỨNG CODE — POST /api/code/run (7 BƯỚC)</text>
+<rect x="46" y="132" width="166" height="108" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+  <text x="129.0" y="171.1" fill="#065f46" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="129.0" dy="0">1. Payload &amp; Phiên</tspan></text>
+  <text x="129.0" y="190.1" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="129.0" dy="0">code ≤ 25KB; tạo phiên</tspan><tspan x="129.0" dy="15.5">tối đa 15/phút/IP</tspan></text>
+<line x1="212" y1="186.0" x2="227" y2="186.0" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+<line x1="129.0" y1="240" x2="129.0" y2="272" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+<rect x="50" y="276" width="158" height="78" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="129.0" y="300.2" fill="#b91c1c" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle"><tspan x="129.0" dy="0">BỊ CHẶN</tspan></text>
+  <text x="129.0" y="318.2" fill="#991b1b" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle"><tspan x="129.0" dy="0">Bị chặn (429): Tạo</tspan><tspan x="129.0" dy="15">quá nhiều phiên</tspan></text>
+<rect x="230" y="132" width="166" height="108" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+  <text x="313.0" y="171.1" fill="#065f46" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="313.0" dy="0">2. Rate Limit Kép</tspan></text>
+  <text x="313.0" y="190.1" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="313.0" dy="0">30 lượt chạy/phút theo</tspan><tspan x="313.0" dy="15.5">cả SV &amp; IP</tspan></text>
+<line x1="396" y1="186.0" x2="411" y2="186.0" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+<line x1="313.0" y1="240" x2="313.0" y2="272" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+<rect x="234" y="276" width="158" height="78" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="313.0" y="300.2" fill="#b91c1c" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle"><tspan x="313.0" dy="0">BỊ CHẶN</tspan></text>
+  <text x="313.0" y="318.2" fill="#991b1b" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle"><tspan x="313.0" dy="0">Bị chặn (429): Chạy</tspan><tspan x="313.0" dy="15">quá nhanh</tspan></text>
+<rect x="414" y="132" width="166" height="108" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+  <text x="497.0" y="171.1" fill="#065f46" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="497.0" dy="0">3. AST Guard</tspan></text>
+  <text x="497.0" y="190.1" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="497.0" dy="0">Chặn import/.format,</tspan><tspan x="497.0" dy="15.5">dunder, DoS, hàm</tspan></text>
+<line x1="580" y1="186.0" x2="595" y2="186.0" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+<line x1="497.0" y1="240" x2="497.0" y2="272" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+<rect x="418" y="276" width="158" height="78" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="497.0" y="300.2" fill="#b91c1c" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle"><tspan x="497.0" dy="0">BỊ CHẶN</tspan></text>
+  <text x="497.0" y="318.2" fill="#991b1b" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle"><tspan x="497.0" dy="0">Bị chặn: Security /</tspan><tspan x="497.0" dy="15">SyntaxError</tspan></text>
+<rect x="598" y="132" width="166" height="108" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+  <text x="681.0" y="171.1" fill="#065f46" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="681.0" dy="0">4. Sandbox Cô lập</tspan></text>
+  <text x="681.0" y="190.1" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="681.0" dy="0">python -I (2s, 128MB);</tspan><tspan x="681.0" dy="15.5">tách ns_public</tspan></text>
+<line x1="764" y1="186.0" x2="779" y2="186.0" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+<line x1="681.0" y1="240" x2="681.0" y2="272" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+<rect x="602" y="276" width="158" height="78" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="681.0" y="300.2" fill="#b91c1c" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle"><tspan x="681.0" dy="0">BỊ CHẶN</tspan></text>
+  <text x="681.0" y="318.2" fill="#991b1b" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle"><tspan x="681.0" dy="0">Bị chặn:</tspan><tspan x="681.0" dy="15">TimeoutError (&gt; 2s)</tspan></text>
+<rect x="782" y="132" width="166" height="108" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+  <text x="865.0" y="171.1" fill="#065f46" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="865.0" dy="0">5. Trace Public</tspan></text>
+  <text x="865.0" y="190.1" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="865.0" dy="0">sys.settrace ≤20 bước</tspan><tspan x="865.0" dy="15.5">trên ns_trace riêng</tspan></text>
+<line x1="948" y1="186.0" x2="963" y2="186.0" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+<rect x="966" y="132" width="166" height="108" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+  <text x="1049.0" y="171.1" fill="#065f46" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="1049.0" dy="0">6. Test Ẩn Độc Lập</tspan></text>
+  <text x="1049.0" y="190.1" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="1049.0" dy="0">Chạy ns_hidden riêng,</tspan><tspan x="1049.0" dy="15.5">bỏ stdout, kiểu JSON</tspan></text>
+<line x1="1132" y1="186.0" x2="1147" y2="186.0" stroke="#059669" stroke-width="2" marker-end="url(#arrow-green)"/>
+<rect x="1150" y="132" width="166" height="108" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+  <text x="1233.0" y="171.1" fill="#065f46" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="1233.0" dy="0">7. Lưu DB &amp; UI</tspan></text>
+  <text x="1233.0" y="190.1" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="1233.0" dy="0">Lưu Attempt, AST hash</tspan><tspan x="1233.0" dy="15.5">thân hàm, trả Trace</tspan></text>
+<rect x="28" y="416" width="1304" height="314" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.6"/>
+<text x="48" y="442" fill="#1d4ed8" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700">ĐƯỜNG ỐNG B: GIA SƯ SOCRATIC — POST /api/hints/request (7 BƯỚC)</text>
+<rect x="46" y="460" width="166" height="108" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="129.0" y="491.3" fill="#1e40af" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="129.0" dy="0">1. IP Burst &amp; Guard</tspan></text>
+  <text x="129.0" y="510.3" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="129.0" dy="0">Chặn IP 3x; quét</tspan><tspan x="129.0" dy="15.5">Injection</tspan><tspan x="129.0" dy="15.5">NFKC/leetspeak</tspan></text>
+<line x1="212" y1="514.0" x2="227" y2="514.0" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+<line x1="129.0" y1="568" x2="129.0" y2="600" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+<rect x="50" y="604" width="158" height="78" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="129.0" y="628.2" fill="#b91c1c" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle"><tspan x="129.0" dy="0">BỊ CHẶN</tspan></text>
+  <text x="129.0" y="646.2" fill="#991b1b" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle"><tspan x="129.0" dy="0">Bị chặn:</tspan><tspan x="129.0" dy="15">guardrail_block</tspan></text>
+<rect x="230" y="460" width="166" height="108" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+  <text x="313.0" y="499.1" fill="#92400e" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="313.0" dy="0">2. Rate Limit Kép</tspan></text>
+  <text x="313.0" y="518.0" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="313.0" dy="0">Tối đa 20 lượt/phút</tspan><tspan x="313.0" dy="15.5">theo cả SV &amp; IP</tspan></text>
+<line x1="396" y1="514.0" x2="411" y2="514.0" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+<line x1="313.0" y1="568" x2="313.0" y2="600" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+<rect x="234" y="604" width="158" height="78" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="313.0" y="628.2" fill="#b91c1c" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle"><tspan x="313.0" dy="0">BỊ CHẶN</tspan></text>
+  <text x="313.0" y="646.2" fill="#991b1b" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle"><tspan x="313.0" dy="0">Bị chặn: Hỏi quá</tspan><tspan x="313.0" dy="15">nhanh</tspan></text>
+<rect x="414" y="460" width="166" height="108" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="497.0" y="499.1" fill="#1e40af" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="497.0" dy="0">3. Thứ tự &amp; Hỏi lại</tspan></text>
+  <text x="497.0" y="518.0" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="497.0" dy="0">Chạy ≥1 lần; khóa 1→4;</tspan><tspan x="497.0" dy="15.5">tối đa 2 hỏi lại/mức</tspan></text>
+<line x1="580" y1="514.0" x2="595" y2="514.0" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+<line x1="497.0" y1="568" x2="497.0" y2="600" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+<rect x="418" y="604" width="158" height="78" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="497.0" y="628.2" fill="#b91c1c" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle"><tspan x="497.0" dy="0">BỊ CHẶN</tspan></text>
+  <text x="497.0" y="646.2" fill="#991b1b" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle"><tspan x="497.0" dy="0">Bị chặn: Nhảy cóc /</tspan><tspan x="497.0" dy="15">hết 2 lượt</tspan></text>
+<rect x="598" y="460" width="166" height="108" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+  <text x="681.0" y="499.1" fill="#92400e" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="681.0" dy="0">4. Effort Gate</tspan></text>
+  <text x="681.0" y="518.0" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="681.0" dy="0">Đổi AST chuẩn hóa thân</tspan><tspan x="681.0" dy="15.5">hàm &amp; chạy lại</tspan></text>
+<line x1="764" y1="514.0" x2="779" y2="514.0" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+<line x1="681.0" y1="568" x2="681.0" y2="600" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+<rect x="602" y="604" width="158" height="78" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="681.0" y="628.2" fill="#b91c1c" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle"><tspan x="681.0" dy="0">BỊ CHẶN</tspan></text>
+  <text x="681.0" y="646.2" fill="#991b1b" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle"><tspan x="681.0" dy="0">Bị chặn: Code chưa</tspan><tspan x="681.0" dy="15">đổi logic</tspan></text>
+<rect x="782" y="460" width="166" height="108" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+  <text x="865.0" y="499.1" fill="#92400e" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="865.0" dy="0">5. Cooldown Gate</tspan></text>
+  <text x="865.0" y="518.0" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="865.0" dy="0">Chờ đủ 15 giây trước</tspan><tspan x="865.0" dy="15.5">Mức 3 &amp; 4</tspan></text>
+<line x1="948" y1="514.0" x2="963" y2="514.0" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+<line x1="865.0" y1="568" x2="865.0" y2="600" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+<rect x="786" y="604" width="158" height="78" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="865.0" y="628.2" fill="#b91c1c" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle"><tspan x="865.0" dy="0">BỊ CHẶN</tspan></text>
+  <text x="865.0" y="646.2" fill="#991b1b" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle"><tspan x="865.0" dy="0">Bị chặn: Chờ hết 15</tspan><tspan x="865.0" dy="15">giây</tspan></text>
+<rect x="966" y="460" width="166" height="108" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="1049.0" y="499.1" fill="#1e40af" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="1049.0" dy="0">6. LLM Router</tspan></text>
+  <text x="1049.0" y="518.0" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="1049.0" dy="0">Gemini → Groq → Gợi ý</tspan><tspan x="1049.0" dy="15.5">Offline</tspan></text>
+<line x1="1132" y1="514.0" x2="1147" y2="514.0" stroke="#2563eb" stroke-width="2" marker-end="url(#arrow-blue)"/>
+<rect x="1150" y="460" width="166" height="108" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+  <text x="1233.0" y="499.1" fill="#92400e" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle"><tspan x="1233.0" dy="0">7. Lọc &amp; HintLog</tspan></text>
+  <text x="1233.0" y="518.0" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="400" text-anchor="middle"><tspan x="1233.0" dy="0">Chặn code/biểu thức rò</tspan><tspan x="1233.0" dy="15.5">rỉ, ghi DB</tspan></text>
+<line x1="1233.0" y1="568" x2="1233.0" y2="600" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+<rect x="1154" y="604" width="158" height="78" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="1233.0" y="628.2" fill="#b91c1c" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle"><tspan x="1233.0" dy="0">LỌC ĐẦU RA</tspan></text>
+  <text x="1233.0" y="646.2" fill="#991b1b" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle"><tspan x="1233.0" dy="0">Lọc đầu ra: Trả</tspan><tspan x="1233.0" dy="15">Fallback an toàn</tspan></text>
+</svg>

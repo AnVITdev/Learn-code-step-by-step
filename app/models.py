@@ -36,6 +36,7 @@ class PracticeSession(SQLModel, table=True):
     paste_events_count: int = Field(default=0)
     solved: bool = Field(default=False)
     comprehension_passed: bool = Field(default=False)
+    comprehension_attempts: int = Field(default=0)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
@@ -98,8 +99,8 @@ class ProblemPublic(ProblemSummary):
 
 
 class StartSessionRequest(BaseModel):
-    student_code: str = "sv01"
-    problem_slug: str
+    student_code: str = Field(default="sv01", min_length=1, max_length=40)
+    problem_slug: str = Field(..., min_length=1, max_length=100)
 
 
 class SessionStateResponse(BaseModel):
@@ -109,16 +110,19 @@ class SessionStateResponse(BaseModel):
     current_hint_level: int
     attempts_since_last_hint: int
     can_unlock_next_hint: bool
+    cooldown_remaining_seconds: int = 0
     solved: bool
     comprehension_passed: bool = False
+    comprehension_attempts: int = 0
+    comprehension_locked: bool = False
     paste_events_count: int = 0
     last_code: str
 
 
 class RunCodeRequest(BaseModel):
-    session_id: str
-    code: str
-    pasted_chars: int = 0
+    session_id: str = Field(..., min_length=1, max_length=64)
+    code: str = Field(..., max_length=25_000)
+    pasted_chars: int = Field(default=0, ge=0)
 
 
 class TestResultItem(BaseModel):
@@ -142,12 +146,14 @@ class ComprehensionQuestionPublic(BaseModel):
 
 
 class VerifyComprehensionRequest(BaseModel):
-    session_id: str
+    session_id: str = Field(..., min_length=1, max_length=64)
     selected_index: int
 
 
 class VerifyComprehensionResponse(BaseModel):
     correct: bool
+    locked: bool = False
+    attempts_remaining: int = 2
     explanation: str
     session: SessionStateResponse
 
@@ -168,9 +174,9 @@ class RunCodeResponse(BaseModel):
 
 
 class HintRequest(BaseModel):
-    session_id: str
+    session_id: str = Field(..., min_length=1, max_length=64)
     target_level: int | None = None
-    question: str = ""
+    question: str = Field(default="", max_length=1_000)
 
 
 class HintResponse(BaseModel):

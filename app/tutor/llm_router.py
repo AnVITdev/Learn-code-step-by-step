@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+from functools import lru_cache
 
 import httpx
 from google import genai
@@ -69,6 +70,59 @@ def build_deterministic_hint(
         }
         return hints.get(level, hints[1])
 
+    if err_type == "NameError":
+        loc = f"dòng {err_line or 1}"
+        hints = {
+            1: f"Python báo chưa nhận ra một tên biến/hàm quanh {loc}. Bạn đã khai báo hoặc viết đúng chính tả tên đó chưa?",
+            2: f"Khoanh vùng `NameError` tại {loc}: {err_detail}. Kiểm tra tên biến ở vế phải phép gán hoặc trong biểu thức.",
+            3: "Trong Python, mọi biến phải được gán giá trị trước khi đọc và có phân biệt chữ hoa/thường (`total` khác `Total`).",
+            4: f"Sửa tại {loc}: đối chiếu chính tả tên biến đang báo lỗi với các biến đã khởi tạo ở phía trên hoặc tham số của hàm `{problem.function_name}`.",
+        }
+        return hints.get(level, hints[1])
+
+    if err_type == "IndexError":
+        loc = f"dòng {err_line or 1}"
+        hints = {
+            1: f"Chương trình đang truy cập vượt quá phạm vi phần tử quanh {loc}. Khi đầu vào rỗng hoặc ở lượt cuối, chỉ số chạy tới đâu?",
+            2: f"Khoanh vùng `IndexError` tại {loc} ({err_detail}). Kiểm tra phép lấy chỉ số `[...]`.",
+            3: "Danh sách/chuỗi độ dài `N` chỉ có chỉ số hợp lệ từ `0` đến `N - 1`; khi rỗng (`N = 0`), truy cập `[0]` sẽ gây `IndexError`.",
+            4: f"Tại {loc}, hãy kiểm tra điều kiện rỗng trước khi truy cập phần tử và giới hạn chỉ số vòng lặp không vượt quá `len(...) - 1`.",
+        }
+        return hints.get(level, hints[1])
+
+    if err_type == "TypeError":
+        loc = f"dòng {err_line or 1}"
+        hints = {
+            1: f"Có sự lệch kiểu dữ liệu quanh {loc}. Bạn có đang cộng/so sánh hai giá trị khác kiểu (hoặc giá trị `None`) không?",
+            2: f"Khoanh vùng `TypeError` tại {loc}: {err_detail}.",
+            3: "Python không tự ép kiểu giữa `str` với `int`, và không thể lặp/lấy `len()` trên `None` hay số nguyên.",
+            4: f"Kiểm tra kiểu của từng toán hạng tại {loc}; ép kiểu tường minh hoặc đảm bảo hàm/biểu thức không trả về `None` ngoài ý muốn.",
+        }
+        return hints.get(level, hints[1])
+
+    if err_type == "ZeroDivisionError":
+        loc = f"dòng {err_line or 1}"
+        hints = {
+            1: f"Phép chia quanh {loc} có lúc gặp mẫu số bằng 0. Trường hợp đầu vào nào làm mẫu số bằng 0?",
+            2: f"Khoanh vùng `ZeroDivisionError` tại {loc} trong hàm `{problem.function_name}`.",
+            3: "Mọi phép chia `/`, `//`, `%` đều lỗi nếu số chia bằng `0` (thường gặp khi danh sách đầu vào rỗng nên `len == 0`).",
+            4: f"Trước phép chia tại {loc}, hãy thêm nhánh `if` kiểm tra mẫu số bằng `0` để trả về giá trị mặc định theo đề bài.",
+        }
+        return hints.get(level, hints[1])
+
+    if ast_hint and (
+        "chưa có câu lệnh `return`" in ast_hint
+        or "thay đổi trực tiếp danh sách" in ast_hint
+    ):
+        loc = f" quanh dòng {err_line}" if err_line else ""
+        ast_specific = {
+            1: f"Bộ phân tích tĩnh phát hiện dấu hiệu bất thường trong hàm `{problem.function_name}`{loc}. Bạn kiểm tra lại luồng trả về hoặc cách duyệt danh sách xem?",
+            2: f"Khoanh vùng{loc}: {ast_hint}",
+            3: "Hàm Python không có `return` sẽ mặc định trả `None`; còn việc sửa trực tiếp list khi đang `for` qua chính list đó làm dịch chuyển chỉ số và bỏ sót phần tử.",
+            4: f"Hướng sửa{loc}: {ast_hint} Hãy tạo biến/list kết quả mới hoặc bổ sung câu lệnh `return` trả về giá trị đã tính.",
+        }
+        return ast_specific.get(level, ast_specific[1])
+
     if common_errors:
         entry = common_errors[0]
         key = f"level_{level}"
@@ -93,6 +147,11 @@ def build_deterministic_hint(
         ),
     }
     return generic.get(level, generic[1])
+
+
+@lru_cache(maxsize=4)
+def _get_gemini_client(api_key: str) -> genai.Client:
+    return genai.Client(api_key=api_key)
 
 
 def generate_hint(
@@ -137,7 +196,7 @@ def generate_hint(
     # 1. Primary: Gemini API (`google-genai` Interactions API)
     if settings.gemini_api_key:
         try:
-            client = genai.Client(api_key=settings.gemini_api_key)
+            client = _get_gemini_client(settings.gemini_api_key)
             interaction = client.interactions.create(
                 model=settings.gemini_model,
                 system_instruction=system_prompt,
