@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🛡️ Báo cáo lỗ hổng bảo mật (Riêng tư)
+    url: https://github.com/AnVITdev/Learn-code-step-by-step/security/advisories/new
+    about: Vui lòng báo cáo lỗ hổng sandbox, rò rỉ đáp án hoặc API key qua kênh riêng tư thay vì mở Issue công khai.
+  - name: 💬 Hỏi đáp & Thảo luận (Discussions)
+    url: https://github.com/AnVITdev/Learn-code-step-by-step/discussions
+    about: Đặt câu hỏi sử dụng, triển khai hoặc trao đổi ý tưởng cho StepWise.

@@ -1,0 +1,55 @@
+name: Bug Report
+description: Báo cáo lỗi chức năng hoặc hiển thị trong StepWise
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cảm ơn bạn đã báo lỗi cho StepWise! Vui lòng mô tả chi tiết để đội ngũ tái hiện nhanh chóng.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Mô tả ngắn gọn lỗi
+      placeholder: Ví dụ: Thanh Execution Trace không nhảy dòng khi bấm Tiếp...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Các bước tái hiện
+      placeholder: |
+        1. Chọn bài tập '...'
+        2. Nhập đoạn code '...'
+        3. Bấm 'Chạy kiểm thử'
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Kết quả mong đợi vs Thực tế
+      placeholder: Mong đợi X nhưng thực tế hiển thị Y...
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Môi trường chạy
+      options:
+        - Local (uv / uvicorn)
+        - Vercel Production
+        - Docker / Other
+    validations:
+      required: true
+  - type: input
+    id: system_info
+    attributes:
+      label: Hệ điều hành & phiên bản Python
+      placeholder: Ví dụ: Windows 11 · Python 3.12 · Chrome 131
+  - type: checkboxes
+    id: security_check
+    attributes:
+      label: Xác nhận bảo mật
+      options:
+        - label: Tôi xác nhận đây KHÔNG phải lỗ hổng bảo mật (lỗ hổng bảo mật cần báo riêng tư qua tab Security Advisories).
+          required: true

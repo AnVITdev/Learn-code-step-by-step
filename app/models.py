@@ -208,8 +208,44 @@ class HintLogItem(BaseModel):
 class StudentProgressResponse(BaseModel):
     student_code: str
     solved_slugs: list[str]
+    verified_slugs: list[str] = []
     solved_count: int
     total_problems: int
+
+
+class AttemptHistoryItem(BaseModel):
+    id: int
+    passed: bool
+    passed_count: int
+    total_count: int
+    error_type: str | None = None
+    error_line: int | None = None
+    code: str
+    created_at: datetime
+
+
+class StudentProblemDetailItem(BaseModel):
+    problem_slug: str
+    topic: str
+    title: str
+    solved: bool
+    comprehension_passed: bool
+    attempts_count: int
+    current_hint_level: int
+    paste_events_count: int
+    injection_attempts: int
+    updated_at: datetime
+
+
+class StudentDetailResponse(BaseModel):
+    student_code: str
+    total_sessions: int
+    solved_count: int
+    comprehension_verified_count: int
+    total_attempts: int
+    injection_attempts: int
+    paste_events_count: int
+    sessions: list[StudentProblemDetailItem]
 
 
 class ProblemStatsItem(BaseModel):

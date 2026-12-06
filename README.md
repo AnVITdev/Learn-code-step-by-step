@@ -2,6 +2,13 @@
 
 # StepWise — Learn Code Step by Step
 
+[![CI](https://github.com/AnVITdev/Learn-code-step-by-step/actions/workflows/ci.yml/badge.svg)](https://github.com/AnVITdev/Learn-code-step-by-step/actions/workflows/ci.yml)
+[![CodeQL Security](https://github.com/AnVITdev/Learn-code-step-by-step/actions/workflows/security.yml/badge.svg)](https://github.com/AnVITdev/Learn-code-step-by-step/actions/workflows/security.yml)
+[![Version](https://img.shields.io/github/v/tag/AnVITdev/Learn-code-step-by-step?label=version&color=1d4ed8)](https://github.com/AnVITdev/Learn-code-step-by-step/tags)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![License](https://img.shields.io/github/license/AnVITdev/Learn-code-step-by-step)](LICENSE)
+
 ![StepWise Banner](assets/banner.svg)
 
 An interactive Python learning workspace powered by **deterministic AST verification**, an **isolated execution sandbox with live variable tracing**, a **4-level Socratic hint state machine**, a **multi-layer anti-leak guardrail**, **post-pass comprehension checks**, and an **instructor analytics dashboard**.
@@ -77,3 +84,13 @@ uv run pytest -v
 ## Documentation
 - **Specifications**: [SPEC.md](SPEC.md)
 - **Architecture & Diagrams**: [Architecture](docs/vi/ARCHITECTURE.md) · [Visual System Diagrams (SVG)](docs/vi/SYSTEM_DIAGRAMS.md)
+
+## Interactive Features (`v2.1.0`)
+- **Student Workspace (`/`)**: Slide-over Problem Explorer (18 problems across 6 topics), Dark/Light theme, Public Test Case preview, Attempt History restore, **Time-Travel Execution Trace Stepper** with live line & variable-diff highlighting, live Effort/Cooldown countdown, and 1-click Guardrail demo.
+- **Instructor Dashboard (`/dashboard`)**: Clickable 6-topic analytics bar chart, Class Health & Guardrail breakdown, search/filter/sortable tables, live 10s auto-refresh, and **Student Drill-Down Modal**.
+
+## Community & Security
+- **Contributing**: [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Security Policy**: [SECURITY.md](SECURITY.md) (report vulnerabilities privately via Security Advisories)
+- **Code of Conduct**: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- **Changelog**: [CHANGELOG.md](CHANGELOG.md)

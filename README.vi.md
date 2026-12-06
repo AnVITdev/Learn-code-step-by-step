@@ -1,4 +1,13 @@
+[English](README.md) | **Tiếng Việt**
+
 # StepWise — Learn Code Step by Step
+
+[![CI](https://github.com/AnVITdev/Learn-code-step-by-step/actions/workflows/ci.yml/badge.svg)](https://github.com/AnVITdev/Learn-code-step-by-step/actions/workflows/ci.yml)
+[![CodeQL Security](https://github.com/AnVITdev/Learn-code-step-by-step/actions/workflows/security.yml/badge.svg)](https://github.com/AnVITdev/Learn-code-step-by-step/actions/workflows/security.yml)
+[![Version](https://img.shields.io/github/v/tag/AnVITdev/Learn-code-step-by-step?label=version&color=1d4ed8)](https://github.com/AnVITdev/Learn-code-step-by-step/tags)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![License](https://img.shields.io/github/license/AnVITdev/Learn-code-step-by-step)](LICENSE)
 
 ![StepWise Banner](assets/banner.svg)
 
@@ -80,3 +89,13 @@ uv run pytest -v
 - `tests/`: Bộ test luồng chính, bảo mật sandbox, prompt injection, audit & red-team regressions
 - `docs/vi/`: [Kiến trúc hệ thống](docs/vi/ARCHITECTURE.md) · [Sơ đồ trực quan (SVG)](docs/vi/SYSTEM_DIAGRAMS.md)
 - `SPEC.md`: Tài liệu đặc tả sản phẩm & phạm vi MVP
+
+## Tính năng tương tác nổi bật (`v2.1.0`)
+- **Workspace Sinh viên (`/`)**: Drawer khám phá 18 bài tập (6 chủ đề), giao diện Sáng/Tối, xem trước Test Case công khai, Lịch sử chạy & khôi phục code, **Time-Travel Execution Trace Stepper** tua từng bước kèm highlight dòng đang chạy và biến thay đổi, đếm ngược Effort/Cooldown Gate trực tiếp và chip thử Guardrail.
+- **Dashboard Giảng viên (`/dashboard`)**: Biểu đồ 6 chủ đề bấm để lọc, tổng quan sức khỏe lớp học & Guardrail, tìm kiếm/lọc/sắp xếp bảng, tự làm mới 10s và **Modal xem chi tiết từng sinh viên**.
+
+## Cộng đồng & Bảo mật
+- **Hướng dẫn đóng góp**: [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Chính sách bảo mật**: [SECURITY.md](SECURITY.md) (báo lỗ hổng riêng tư qua GitHub Security Advisories)
+- **Quy tắc ứng xử**: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- **Nhật ký phiên bản**: [CHANGELOG.md](CHANGELOG.md)

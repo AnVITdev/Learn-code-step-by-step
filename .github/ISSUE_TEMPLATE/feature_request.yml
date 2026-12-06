@@ -1,0 +1,31 @@
+name: Feature Request
+description: Đề xuất bài tập Python mới, tính năng tương tác UI/UX hoặc thống kê giảng viên
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Nhóm đề xuất
+      options:
+        - Bài tập Python mới (Problem Bank)
+        - Trải nghiệm tương tác Workspace (Sinh viên)
+        - Thống kê & Dashboard Giảng viên
+        - Gia sư Socratic & Guardrail
+        - Khác
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Vấn đề hoặc nhu cầu thực tế
+      placeholder: Người học / giảng viên đang gặp khó khăn gì?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Giải pháp đề xuất
+      placeholder: Mô tả hành vi mong muốn, lưu ý giữ đúng nguyên tắc không giải hộ bài tập.
+    validations:
+      required: true

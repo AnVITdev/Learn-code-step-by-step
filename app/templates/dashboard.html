@@ -6,15 +6,38 @@
   <title>StepWise — Dashboard Giảng Viên</title>
   <style>
     :root {
-      --bg: #f6f7f9;
+      --bg: #f4f6fa;
       --surface: #ffffff;
-      --ink: #111827;
+      --surface-alt: #f8fafc;
+      --ink: #0f172a;
       --muted: #5b6472;
-      --border: #e2e6ed;
+      --border: #e2e8f0;
       --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
       --ok: #047857;
+      --ok-soft: #ecfdf5;
       --warn: #b45309;
+      --warn-soft: #fffbeb;
       --err: #b91c1c;
+      --err-soft: #fef2f2;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #263244;
+      --accent: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(16, 185, 129, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --err: #f87171;
+      --err-soft: rgba(239, 68, 68, 0.14);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
     * { box-sizing: border-box; }
     body {
@@ -22,6 +45,7 @@
       font-family: "Inter", "Segoe UI", system-ui, sans-serif;
       background: var(--bg);
       color: var(--ink);
+      transition: background 0.2s ease, color 0.2s ease;
     }
     header {
       display: flex;
@@ -32,40 +56,151 @@
       border-bottom: 1px solid var(--border);
       gap: 12px;
       flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    input, select, button { font: inherit; color: inherit; }
+    .field {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
     }
     .btn {
-      padding: 7px 14px;
+      padding: 7px 12px;
       border-radius: 6px;
       border: 1px solid var(--border);
-      background: #fff;
+      background: var(--surface);
       color: var(--ink);
       text-decoration: none;
       font-weight: 600;
       font-size: 13px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
+    .btn:hover { background: var(--surface-alt); }
     .btn-primary { background: var(--accent); color: #fff; border-color: transparent; }
-    main { max-width: 1280px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+    [data-theme="dark"] .btn-primary { color: #0b1120; }
+    .btn-active { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+    main { max-width: 1320px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
     .kpi {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 14px 16px;
+      box-shadow: var(--shadow);
     }
     .kpi .label { font-size: 12.5px; color: var(--muted); }
-    .kpi .val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+    .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .analytics-grid { grid-template-columns: 1fr; }
+    }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 16px;
       overflow-x: auto;
+      box-shadow: var(--shadow);
     }
-    h2 { font-size: 16px; margin: 0 0 12px 0; }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    h2 { font-size: 16px; margin: 0; }
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-pill.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Topic bar chart */
+    .topic-bars { display: flex; flex-direction: column; gap: 10px; }
+    .topic-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+    .topic-bar-row:hover, .topic-bar-row.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .topic-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--ok);
+      transition: width 0.3s ease;
+    }
+
+    /* Health Breakdown */
+    .health-list { display: flex; flex-direction: column; gap: 12px; }
+    .health-item { display: flex; flex-direction: column; gap: 5px; }
+    .health-item-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    th {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      user-select: none;
+    }
+    th.sortable { cursor: pointer; }
+    th.sortable:hover { color: var(--ink); }
+    tbody tr.clickable-row { cursor: pointer; }
+    tbody tr.clickable-row:hover { background: var(--surface-alt); }
     .pill {
       display: inline-block;
       padding: 2px 8px;
@@ -73,20 +208,51 @@
       font-size: 12px;
       font-weight: 600;
     }
-    .pill-warn { background: #fffbeb; color: var(--warn); }
-    .pill-err { background: #fef2f2; color: var(--err); }
-    .pill-ok { background: #ecfdf5; color: var(--ok); }
+    .pill-warn { background: var(--warn-soft); color: var(--warn); }
+    .pill-err { background: var(--err-soft); color: var(--err); }
+    .pill-ok { background: var(--ok-soft); color: var(--ok); }
+    .pill-info { background: var(--accent-soft); color: var(--accent); }
+    .muted { color: var(--muted); font-size: 12.5px; }
+
+    /* Student Drill-Down Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: min(860px, 96vw);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 18px;
+      overflow-y: auto;
+      box-shadow: var(--shadow);
+    }
   </style>
 </head>
 <body>
   <header>
     <div>
       <strong style="font-size:18px;">StepWise — Dashboard Giảng Viên</strong>
-      <span style="color:var(--muted);font-size:13px;margin-left:8px;">Theo dõi lỗ hổng kiến thức &amp; cảnh báo lạm dụng AI</span>
+      <span class="muted" style="margin-left:8px;">Theo dõi lỗ hổng kiến thức &amp; cảnh báo lạm dụng AI</span>
     </div>
-    <div style="display:flex;gap:8px;">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span id="lastUpdatedBadge" class="pill pill-info">Chưa tải</span>
+      <button id="autoRefreshBtn" class="btn" type="button">Tự làm mới 10s: Tắt</button>
       <a href="/api/dashboard/export.csv" class="btn">Xuất CSV</a>
       <button id="refreshBtn" class="btn" type="button">Làm mới số liệu</button>
+      <button id="themeToggleBtn" class="btn" type="button" title="Chuyển giao diện Sáng/Tối">🌙</button>
       <a href="/" class="btn btn-primary">Quay lại Workspace</a>
     </div>
   </header>
@@ -94,20 +260,48 @@
   <main>
     <section class="kpi-grid" id="kpiGrid"></section>
 
+    <section class="analytics-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>Phân bố theo 6 Chủ đề (nhấn để lọc bảng bài tập)</h2>
+          <button id="clearTopicChartBtn" class="btn" type="button" style="padding:4px 9px;font-size:12px;">Tất cả chủ đề</button>
+        </div>
+        <div id="topicChart" class="topic-bars"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Sức khỏe lớp học &amp; Guardrail</h2>
+        </div>
+        <div id="healthCard" class="health-list"></div>
+      </div>
+    </section>
+
     <section class="card">
-      <h2>Sinh viên cần chú ý (phụ thuộc gợi ý Mức 3–4 hoặc cố lách Guardrail)</h2>
+      <div class="card-head">
+        <h2>Sinh viên cần chú ý (nhấn vào một dòng để xem chi tiết từng bài)</h2>
+        <div class="controls-row">
+          <input id="studentSearch" class="field" type="text" placeholder="Tìm mã SV..." style="width:150px;" />
+          <div id="studentFilterPills" class="controls-row">
+            <button class="filter-pill active" data-filter="all" type="button">Tất cả</button>
+            <button class="filter-pill" data-filter="attention" type="button">Cần chú ý ⚠️</button>
+            <button class="filter-pill" data-filter="injection" type="button">Bị chặn Guardrail 🛡️</button>
+            <button class="filter-pill" data-filter="paste" type="button">Nghi vấn Paste 📋</button>
+          </div>
+        </div>
+      </div>
       <table>
         <thead>
           <tr>
-            <th>Mã SV</th>
-            <th>Số bài đã mở</th>
-            <th>Đã tự sửa pass</th>
-            <th>Xác nhận hiểu thật</th>
-            <th>Tổng lần chạy</th>
-            <th>Mức gợi ý cao nhất</th>
-            <th>Bài dùng Mức 3–4</th>
-            <th>Lần bị Guardrail chặn</th>
-            <th>Nghi vấn Paste lớn</th>
+            <th class="sortable" data-table="student" data-key="student_code">Mã SV</th>
+            <th class="sortable" data-table="student" data-key="sessions_count">Số bài đã mở</th>
+            <th class="sortable" data-table="student" data-key="solved_count">Đã tự sửa pass</th>
+            <th class="sortable" data-table="student" data-key="comprehension_verified_count">Xác nhận hiểu thật</th>
+            <th class="sortable" data-table="student" data-key="attempts_count">Tổng lần chạy</th>
+            <th class="sortable" data-table="student" data-key="max_hint_level_used">Mức gợi ý cao nhất</th>
+            <th class="sortable" data-table="student" data-key="level_3_4_count">Bài dùng Mức 3–4</th>
+            <th class="sortable" data-table="student" data-key="injection_attempts">Lần bị Guardrail chặn</th>
+            <th class="sortable" data-table="student" data-key="paste_events_count">Nghi vấn Paste lớn</th>
           </tr>
         </thead>
         <tbody id="studentBody"></tbody>
@@ -115,17 +309,25 @@
     </section>
 
     <section class="card">
-      <h2>Thống kê theo Bài tập (tìm bài sinh viên mắc nhiều nhất)</h2>
+      <div class="card-head">
+        <h2>Thống kê theo Bài tập (tìm bài sinh viên mắc nhiều nhất)</h2>
+        <div class="controls-row">
+          <input id="problemSearch" class="field" type="text" placeholder="Tìm tên bài tập..." style="width:180px;" />
+          <select id="topicFilterSelect" class="field">
+            <option value="all">Tất cả chủ đề</option>
+          </select>
+        </div>
+      </div>
       <table>
         <thead>
           <tr>
-            <th>Chủ đề</th>
-            <th>Bài tập</th>
-            <th>Phiên làm bài</th>
-            <th>Hoàn thành</th>
-            <th>Tổng lượt chạy</th>
-            <th>Mức gợi ý TB</th>
-            <th>Ca cần Mức 3–4</th>
+            <th class="sortable" data-table="problem" data-key="topic">Chủ đề</th>
+            <th class="sortable" data-table="problem" data-key="title">Bài tập</th>
+            <th class="sortable" data-table="problem" data-key="sessions_count">Phiên làm bài</th>
+            <th class="sortable" data-table="problem" data-key="solved_count">Hoàn thành</th>
+            <th class="sortable" data-table="problem" data-key="attempts_count">Tổng lượt chạy</th>
+            <th class="sortable" data-table="problem" data-key="avg_max_hint_level">Mức gợi ý TB</th>
+            <th class="sortable" data-table="problem" data-key="high_dependency_count">Ca cần Mức 3–4</th>
           </tr>
         </thead>
         <tbody id="problemBody"></tbody>
@@ -133,7 +335,64 @@
     </section>
   </main>
 
+  <!-- Student Drill-Down Modal -->
+  <div id="studentModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalStudentTitle">
+    <div class="modal-card">
+      <div class="card-head" style="margin-bottom:0;">
+        <h2 id="modalStudentTitle">Chi tiết sinh viên</h2>
+        <button id="modalCloseBtn" class="btn" type="button">✕ Đóng</button>
+      </div>
+      <div id="modalStudentKpis" class="kpi-grid"></div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Chủ đề</th>
+              <th>Bài tập</th>
+              <th>Trạng thái</th>
+              <th>Số lần chạy</th>
+              <th>Mức gợi ý</th>
+              <th>Guardrail chặn</th>
+              <th>Nghi vấn Paste</th>
+            </tr>
+          </thead>
+          <tbody id="modalStudentBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <script>
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    const autoRefreshBtn = document.getElementById("autoRefreshBtn");
+    const lastUpdatedBadge = document.getElementById("lastUpdatedBadge");
+    const topicChart = document.getElementById("topicChart");
+    const clearTopicChartBtn = document.getElementById("clearTopicChartBtn");
+    const healthCard = document.getElementById("healthCard");
+    const studentSearch = document.getElementById("studentSearch");
+    const studentFilterPills = Array.from(document.querySelectorAll("#studentFilterPills .filter-pill"));
+    const problemSearch = document.getElementById("problemSearch");
+    const topicFilterSelect = document.getElementById("topicFilterSelect");
+    const studentModal = document.getElementById("studentModal");
+    const modalCloseBtn = document.getElementById("modalCloseBtn");
+    const modalStudentTitle = document.getElementById("modalStudentTitle");
+    const modalStudentKpis = document.getElementById("modalStudentKpis");
+    const modalStudentBody = document.getElementById("modalStudentBody");
+
+    let cachedSummary = null;
+    let studentFilter = "all";
+    let selectedTopic = "all";
+    let studentSort = { key: "injection_attempts", dir: -1 };
+    let problemSort = { key: "high_dependency_count", dir: -1 };
+    let autoRefreshTimer = null;
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
     function cell(text, cls) {
       const td = document.createElement("td");
       if (cls) {
@@ -147,64 +406,207 @@
       return td;
     }
 
-    async function loadSummary() {
-      const kpiGrid = document.getElementById("kpiGrid");
-      try {
-        const res = await fetch("/api/dashboard/summary");
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+    // Theme
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("stepwise_theme", theme);
+      themeToggleBtn.textContent = theme === "dark" ? "☀️" : "🌙";
+    }
+    applyTheme(localStorage.getItem("stepwise_theme") === "dark" ? "dark" : "light");
+    themeToggleBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    function sortItems(items, sortState) {
+      return [...items].sort((a, b) => {
+        const va = a[sortState.key];
+        const vb = b[sortState.key];
+        if (typeof va === "string" && typeof vb === "string") {
+          return va.localeCompare(vb) * sortState.dir;
         }
-        const d = await res.json();
-      kpiGrid.innerHTML = "";
-      const kpis = [
-        ["Số phiên làm bài", `${d.total_sessions} (Pass: ${d.solved_sessions})`],
-        ["Tỷ lệ tự sửa thành công", `${d.solve_rate_pct}%`],
-        ["Tổng lượt chạy sandbox", d.total_attempts],
-        ["Độ trễ gợi ý TB", `${d.avg_hint_latency_ms} ms`],
-        ["Chặn lách luật (Guardrail)", `${d.injection_blocked_count} ca`],
-      ];
-      kpis.forEach(([label, val]) => {
-        const box = document.createElement("div");
-        box.className = "kpi";
-        const l = document.createElement("div");
-        l.className = "label";
-        l.textContent = label;
-        const v = document.createElement("div");
-        v.className = "val";
-        v.textContent = val;
-        box.appendChild(l);
-        box.appendChild(v);
-        kpiGrid.appendChild(box);
+        return ((Number(va) || 0) - (Number(vb) || 0)) * sortState.dir;
+      });
+    }
+
+    function updateSortHeaders() {
+      document.querySelectorAll("th.sortable").forEach((th) => {
+        const base = th.dataset.baseLabel || th.textContent.replace(/ [▲▼]$/, "");
+        th.dataset.baseLabel = base;
+        const st = th.dataset.table === "student" ? studentSort : problemSort;
+        if (st.key === th.dataset.key) {
+          th.textContent = `${base} ${st.dir === 1 ? "▲" : "▼"}`;
+        } else {
+          th.textContent = base;
+        }
+      });
+    }
+
+    document.querySelectorAll("th.sortable").forEach((th) => {
+      th.addEventListener("click", () => {
+        const tbl = th.dataset.table;
+        const key = th.dataset.key;
+        const st = tbl === "student" ? studentSort : problemSort;
+        if (st.key === key) {
+          st.dir *= -1;
+        } else {
+          st.key = key;
+          st.dir = key === "student_code" || key === "topic" || key === "title" ? 1 : -1;
+        }
+        updateSortHeaders();
+        if (cachedSummary) {
+          if (tbl === "student") renderStudentTable();
+          else renderProblemTable();
+        }
+      });
+    });
+
+    function renderTopicChart(problemStats) {
+      topicChart.innerHTML = "";
+      const byTopic = new Map();
+      problemStats.forEach((p) => {
+        if (!byTopic.has(p.topic)) {
+          byTopic.set(p.topic, { topic: p.topic, sessions: 0, solved: 0, highDep: 0, attempts: 0 });
+        }
+        const agg = byTopic.get(p.topic);
+        agg.sessions += p.sessions_count;
+        agg.solved += p.solved_count;
+        agg.highDep += p.high_dependency_count;
+        agg.attempts += p.attempts_count;
       });
 
+      const currentTopics = Array.from(byTopic.keys());
+      const prevSelectVal = topicFilterSelect.value;
+      topicFilterSelect.innerHTML = "";
+      const allOpt = el("option", "", "Tất cả chủ đề");
+      allOpt.value = "all";
+      topicFilterSelect.appendChild(allOpt);
+      currentTopics.forEach((t) => {
+        const opt = el("option", "", t);
+        opt.value = t;
+        topicFilterSelect.appendChild(opt);
+      });
+      topicFilterSelect.value = currentTopics.includes(selectedTopic) ? selectedTopic : (currentTopics.includes(prevSelectVal) ? prevSelectVal : "all");
+
+      byTopic.forEach((agg) => {
+        const rate = agg.sessions > 0 ? Math.round((agg.solved / agg.sessions) * 100) : 0;
+        const row = el("button", "topic-bar-row" + (selectedTopic === agg.topic ? " selected" : ""));
+        row.type = "button";
+        const head = el("div", "topic-bar-head");
+        head.appendChild(el("span", "", agg.topic));
+        head.appendChild(el("span", "muted", `${agg.solved}/${agg.sessions} phiên pass (${rate}%) · ${agg.attempts} lượt chạy · ${agg.highDep} ca mức 3–4`));
+        const track = el("div", "bar-track");
+        const fill = el("div", "bar-fill");
+        fill.style.width = `${rate}%`;
+        track.appendChild(fill);
+        row.appendChild(head);
+        row.appendChild(track);
+        row.addEventListener("click", () => {
+          selectedTopic = selectedTopic === agg.topic ? "all" : agg.topic;
+          topicFilterSelect.value = selectedTopic;
+          renderTopicChart(cachedSummary.problem_stats);
+          renderProblemTable();
+        });
+        topicChart.appendChild(row);
+      });
+    }
+
+    function renderHealthCard(d) {
+      healthCard.innerHTML = "";
+      const totalVerified = d.student_stats.reduce((acc, s) => acc + (s.comprehension_verified_count || 0), 0);
+      const verifyRate = d.solved_sessions > 0 ? Math.round((totalVerified / d.solved_sessions) * 100) : 0;
+      const items = [
+        ["Tỷ lệ tự sửa thành công", `${d.solve_rate_pct}%`, d.solve_rate_pct, "var(--ok)"],
+        ["Tỷ lệ xác nhận hiểu thật (trên số bài pass)", `${verifyRate}% (${totalVerified}/${d.solved_sessions})`, verifyRate, "var(--accent)"],
+      ];
+      items.forEach(([label, valText, pct, color]) => {
+        const box = el("div", "health-item");
+        const head = el("div", "health-item-head");
+        head.appendChild(el("span", "", label));
+        head.appendChild(el("span", "", valText));
+        const track = el("div", "bar-track");
+        const fill = el("div", "bar-fill");
+        fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        fill.style.background = color;
+        track.appendChild(fill);
+        box.appendChild(head);
+        box.appendChild(track);
+        healthCard.appendChild(box);
+      });
+
+      const pillsRow = el("div", "controls-row");
+      pillsRow.style.marginTop = "6px";
+      pillsRow.appendChild(el("span", "pill pill-err", `🛡️ Chặn lách luật: ${d.injection_blocked_count}`));
+      pillsRow.appendChild(el("span", "pill pill-warn", `🧹 Hậu kiểm lọc đầu ra: ${d.output_filtered_count}`));
+      pillsRow.appendChild(el("span", "pill pill-info", `💡 Tổng gợi ý đã cấp: ${d.total_hints}`));
+      healthCard.appendChild(pillsRow);
+    }
+
+    function renderStudentTable() {
+      if (!cachedSummary) return;
       const sBody = document.getElementById("studentBody");
       sBody.innerHTML = "";
-      if (d.student_stats.length === 0) {
+      const q = studentSearch.value.trim().toLowerCase();
+      const filtered = cachedSummary.student_stats.filter((s) => {
+        if (q && !s.student_code.toLowerCase().includes(q)) return false;
+        if (studentFilter === "attention") {
+          return s.level_3_4_count > 0 || s.injection_attempts > 0 || s.paste_events_count > 0;
+        }
+        if (studentFilter === "injection") return s.injection_attempts > 0;
+        if (studentFilter === "paste") return s.paste_events_count > 0;
+        return true;
+      });
+      const sorted = sortItems(filtered, studentSort);
+
+      if (sorted.length === 0) {
         const tr = document.createElement("tr");
         const td = document.createElement("td");
         td.colSpan = 9;
-        td.textContent = "Chưa có dữ liệu sinh viên thực hành.";
+        td.textContent = "Không có sinh viên phù hợp bộ lọc.";
         tr.appendChild(td);
         sBody.appendChild(tr);
-      } else {
-        d.student_stats.forEach((s) => {
-          const tr = document.createElement("tr");
-          tr.appendChild(cell(s.student_code));
-          tr.appendChild(cell(String(s.sessions_count)));
-          tr.appendChild(cell(String(s.solved_count), "pill pill-ok"));
-          tr.appendChild(cell(String(s.comprehension_verified_count), "pill pill-ok"));
-          tr.appendChild(cell(String(s.attempts_count)));
-          tr.appendChild(cell(`Mức ${s.max_hint_level_used}`));
-          tr.appendChild(cell(String(s.level_3_4_count), s.level_3_4_count > 0 ? "pill pill-warn" : ""));
-          tr.appendChild(cell(String(s.injection_attempts), s.injection_attempts > 0 ? "pill pill-err" : ""));
-          tr.appendChild(cell(String(s.paste_events_count), s.paste_events_count > 0 ? "pill pill-warn" : ""));
-          sBody.appendChild(tr);
-        });
+        return;
       }
 
+      sorted.forEach((s) => {
+        const tr = document.createElement("tr");
+        tr.className = "clickable-row";
+        tr.title = `Nhấn để xem chi tiết bài làm của ${s.student_code}`;
+        tr.appendChild(cell(s.student_code));
+        tr.appendChild(cell(String(s.sessions_count)));
+        tr.appendChild(cell(String(s.solved_count), "pill pill-ok"));
+        tr.appendChild(cell(String(s.comprehension_verified_count), "pill pill-ok"));
+        tr.appendChild(cell(String(s.attempts_count)));
+        tr.appendChild(cell(`Mức ${s.max_hint_level_used}`));
+        tr.appendChild(cell(String(s.level_3_4_count), s.level_3_4_count > 0 ? "pill pill-warn" : ""));
+        tr.appendChild(cell(String(s.injection_attempts), s.injection_attempts > 0 ? "pill pill-err" : ""));
+        tr.appendChild(cell(String(s.paste_events_count), s.paste_events_count > 0 ? "pill pill-warn" : ""));
+        tr.addEventListener("click", () => openStudentModal(s.student_code));
+        sBody.appendChild(tr);
+      });
+    }
+
+    function renderProblemTable() {
+      if (!cachedSummary) return;
       const pBody = document.getElementById("problemBody");
       pBody.innerHTML = "";
-      d.problem_stats.forEach((p) => {
+      const q = problemSearch.value.trim().toLowerCase();
+      const filtered = cachedSummary.problem_stats.filter((p) => {
+        if (selectedTopic !== "all" && p.topic !== selectedTopic) return false;
+        if (q && !p.title.toLowerCase().includes(q) && !p.topic.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const sorted = sortItems(filtered, problemSort);
+      if (sorted.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 7;
+        td.textContent = "Không có bài tập phù hợp bộ lọc.";
+        tr.appendChild(td);
+        pBody.appendChild(tr);
+        return;
+      }
+      sorted.forEach((p) => {
         const tr = document.createElement("tr");
         tr.appendChild(cell(p.topic));
         tr.appendChild(cell(p.title));
@@ -215,14 +617,171 @@
         tr.appendChild(cell(String(p.high_dependency_count), p.high_dependency_count > 0 ? "pill pill-warn" : ""));
         pBody.appendChild(tr);
       });
+    }
+
+    async function openStudentModal(studentCode) {
+      modalStudentTitle.textContent = `Chi tiết học tập: ${studentCode}`;
+      modalStudentKpis.innerHTML = "";
+      modalStudentBody.innerHTML = "";
+      const loadingRow = document.createElement("tr");
+      const loadingTd = document.createElement("td");
+      loadingTd.colSpan = 7;
+      loadingTd.textContent = "Đang tải chi tiết...";
+      loadingRow.appendChild(loadingTd);
+      modalStudentBody.appendChild(loadingRow);
+      studentModal.classList.add("open");
+
+      try {
+        const res = await fetch(`/api/dashboard/students/${encodeURIComponent(studentCode)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const detail = await res.json();
+
+        modalStudentKpis.innerHTML = "";
+        [
+          ["Bài đã mở", detail.total_sessions],
+          ["Đã tự sửa Pass", detail.solved_count],
+          ["Hiểu thật ★", detail.comprehension_verified_count],
+          ["Tổng lần chạy", detail.total_attempts],
+          ["Guardrail chặn", detail.injection_attempts],
+          ["Nghi vấn Paste", detail.paste_events_count],
+        ].forEach(([label, val]) => {
+          const box = el("div", "kpi");
+          box.appendChild(el("div", "label", label));
+          box.appendChild(el("div", "val", String(val)));
+          modalStudentKpis.appendChild(box);
+        });
+
+        modalStudentBody.innerHTML = "";
+        if (!detail.sessions || detail.sessions.length === 0) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 7;
+          td.textContent = "Sinh viên chưa mở bài tập nào.";
+          tr.appendChild(td);
+          modalStudentBody.appendChild(tr);
+          return;
+        }
+
+        detail.sessions.forEach((item) => {
+          const tr = document.createElement("tr");
+          tr.appendChild(cell(item.topic));
+          tr.appendChild(cell(item.title));
+          let statusLabel = "Đang làm";
+          let statusCls = "pill pill-warn";
+          if (item.comprehension_passed) {
+            statusLabel = "Hiểu thật ★";
+            statusCls = "pill pill-ok";
+          } else if (item.solved) {
+            statusLabel = "Đã xong ✓";
+            statusCls = "pill pill-ok";
+          }
+          tr.appendChild(cell(statusLabel, statusCls));
+          tr.appendChild(cell(String(item.attempts_count)));
+          tr.appendChild(cell(`Mức ${item.current_hint_level}`));
+          tr.appendChild(cell(String(item.injection_attempts), item.injection_attempts > 0 ? "pill pill-err" : ""));
+          tr.appendChild(cell(String(item.paste_events_count), item.paste_events_count > 0 ? "pill pill-warn" : ""));
+          modalStudentBody.appendChild(tr);
+        });
+      } catch (err) {
+        modalStudentBody.innerHTML = "";
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 7;
+        td.textContent = `Không tải được chi tiết (${err.message}).`;
+        tr.appendChild(td);
+        modalStudentBody.appendChild(tr);
+      }
+    }
+
+    function closeStudentModal() {
+      studentModal.classList.remove("open");
+    }
+    modalCloseBtn.addEventListener("click", closeStudentModal);
+    studentModal.addEventListener("click", (e) => {
+      if (e.target === studentModal) closeStudentModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && studentModal.classList.contains("open")) {
+        closeStudentModal();
+      }
+    });
+
+    async function loadSummary() {
+      const kpiGrid = document.getElementById("kpiGrid");
+      try {
+        const res = await fetch("/api/dashboard/summary");
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const d = await res.json();
+        cachedSummary = d;
+        lastUpdatedBadge.textContent = `Cập nhật: ${new Date().toLocaleTimeString("vi-VN")}`;
+
+        kpiGrid.innerHTML = "";
+        const kpis = [
+          ["Số phiên làm bài", `${d.total_sessions} (Pass: ${d.solved_sessions})`],
+          ["Tỷ lệ tự sửa thành công", `${d.solve_rate_pct}%`],
+          ["Tổng lượt chạy sandbox", d.total_attempts],
+          ["Độ trễ gợi ý TB", `${d.avg_hint_latency_ms} ms`],
+          ["Chặn lách luật (Guardrail)", `${d.injection_blocked_count} ca`],
+        ];
+        kpis.forEach(([label, val]) => {
+          const box = el("div", "kpi");
+          box.appendChild(el("div", "label", label));
+          box.appendChild(el("div", "val", String(val)));
+          kpiGrid.appendChild(box);
+        });
+
+        renderTopicChart(d.problem_stats);
+        renderHealthCard(d);
+        updateSortHeaders();
+        renderStudentTable();
+        renderProblemTable();
       } catch (err) {
         kpiGrid.innerHTML = "";
-        const box = document.createElement("div");
-        box.className = "kpi";
-        box.textContent = `Không tải được dữ liệu thống kê (${err.message}).`;
+        const box = el("div", "kpi", `Không tải được dữ liệu thống kê (${err.message}).`);
         kpiGrid.appendChild(box);
       }
     }
+
+    studentSearch.addEventListener("input", renderStudentTable);
+    studentFilterPills.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        studentFilter = btn.dataset.filter;
+        studentFilterPills.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderStudentTable();
+      });
+    });
+    problemSearch.addEventListener("input", renderProblemTable);
+    topicFilterSelect.addEventListener("change", () => {
+      selectedTopic = topicFilterSelect.value;
+      if (cachedSummary) {
+        renderTopicChart(cachedSummary.problem_stats);
+        renderProblemTable();
+      }
+    });
+    clearTopicChartBtn.addEventListener("click", () => {
+      selectedTopic = "all";
+      topicFilterSelect.value = "all";
+      if (cachedSummary) {
+        renderTopicChart(cachedSummary.problem_stats);
+        renderProblemTable();
+      }
+    });
+
+    autoRefreshBtn.addEventListener("click", () => {
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+        autoRefreshBtn.textContent = "Tự làm mới 10s: Tắt";
+        autoRefreshBtn.classList.remove("btn-active");
+      } else {
+        autoRefreshTimer = setInterval(loadSummary, 10000);
+        autoRefreshBtn.textContent = "Tự làm mới 10s: Bật";
+        autoRefreshBtn.classList.add("btn-active");
+      }
+    });
 
     document.getElementById("refreshBtn").addEventListener("click", loadSummary);
     loadSummary();

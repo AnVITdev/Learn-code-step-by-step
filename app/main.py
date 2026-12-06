@@ -19,6 +19,7 @@ from app.config import get_settings
 from app.data.problems import COMPREHENSION_CHECKS
 from app.db import DBSessionDep, create_db_and_tables, seed_problems
 from app.models import (
+    AttemptHistoryItem,
     ComprehensionQuestionPublic,
     DashboardSummaryResponse,
     HintLog,
@@ -35,6 +36,8 @@ from app.models import (
     RunCodeResponse,
     SessionStateResponse,
     StartSessionRequest,
+    StudentDetailResponse,
+    StudentProblemDetailItem,
     StudentProgressResponse,
     StudentStatsItem,
     SubmissionAttempt,
@@ -158,9 +161,17 @@ def get_student_progress(
     solved_slugs = sorted(
         {problem_map[s.problem_id] for s in solved_sessions if s.problem_id in problem_map}
     )
+    verified_slugs = sorted(
+        {
+            problem_map[s.problem_id]
+            for s in solved_sessions
+            if s.comprehension_passed and s.problem_id in problem_map
+        }
+    )
     return StudentProgressResponse(
         student_code=student_code,
         solved_slugs=solved_slugs,
+        verified_slugs=verified_slugs,
         solved_count=len(solved_slugs),
         total_problems=total_problems,
     )
@@ -231,6 +242,41 @@ def get_session_hints(
             created_at=h.created_at,
         )
         for h in logs
+    ]
+
+
+@app.get("/api/sessions/{session_id}/attempts", response_model=list[AttemptHistoryItem])
+def get_session_attempts(
+    session_id: str,
+    db: DBSessionDep,
+    student_code: str = Query(default="", max_length=40),
+) -> list[AttemptHistoryItem]:
+    ps = db.get(PracticeSession, session_id)
+    if not ps:
+        raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
+    if not student_code or student_code.strip() != ps.student_code:
+        raise HTTPException(
+            status_code=403,
+            detail="Cần cung cấp đúng mã sinh viên sở hữu phiên để xem lịch sử chạy.",
+        )
+    attempts = db.exec(
+        select(SubmissionAttempt)
+        .where(SubmissionAttempt.session_id == session_id)
+        .order_by(SubmissionAttempt.id.desc())  # type: ignore[union-attr]
+        .limit(20)
+    ).all()
+    return [
+        AttemptHistoryItem(
+            id=a.id or 0,
+            passed=a.passed,
+            passed_count=a.passed_count,
+            total_count=a.total_count,
+            error_type=a.error_type,
+            error_line=a.error_line,
+            code=a.code,
+            created_at=a.created_at,
+        )
+        for a in attempts
     ]
 
 
@@ -506,6 +552,71 @@ def dashboard_summary(db: DBSessionDep) -> DashboardSummaryResponse:
         output_filtered_count=sum(1 for h in hints if h.output_filtered),
         problem_stats=problem_stats,
         student_stats=student_stats,
+    )
+
+
+@app.get("/api/dashboard/students/{student_code}", response_model=StudentDetailResponse)
+def get_student_detail(
+    db: DBSessionDep,
+    student_code: str = PathParam(..., min_length=1, max_length=40),
+) -> StudentDetailResponse:
+    problems = db.exec(select(Problem)).all()
+    problem_map = {p.id: p for p in problems if p.id is not None}
+
+    sessions = db.exec(
+        select(PracticeSession)
+        .where(PracticeSession.student_code == student_code)
+        .order_by(PracticeSession.updated_at.desc())  # type: ignore[union-attr]
+    ).all()
+    session_ids = [s.id for s in sessions]
+
+    attempts_by_session: dict[str, int] = {}
+    injections_by_session: dict[str, int] = {}
+    if session_ids:
+        attempts = db.exec(
+            select(SubmissionAttempt).where(SubmissionAttempt.session_id.in_(session_ids))  # type: ignore[attr-defined]
+        ).all()
+        for a in attempts:
+            attempts_by_session[a.session_id] = attempts_by_session.get(a.session_id, 0) + 1
+
+        hints = db.exec(
+            select(HintLog).where(
+                HintLog.session_id.in_(session_ids),  # type: ignore[attr-defined]
+                HintLog.prompt_injection_detected == True,
+            )
+        ).all()
+        for h in hints:
+            injections_by_session[h.session_id] = injections_by_session.get(h.session_id, 0) + 1
+
+    detail_items: list[StudentProblemDetailItem] = []
+    for s in sessions:
+        prob = problem_map.get(s.problem_id)
+        if not prob:
+            continue
+        detail_items.append(
+            StudentProblemDetailItem(
+                problem_slug=prob.slug,
+                topic=prob.topic,
+                title=prob.title,
+                solved=s.solved,
+                comprehension_passed=s.comprehension_passed,
+                attempts_count=attempts_by_session.get(s.id, 0),
+                current_hint_level=s.current_hint_level,
+                paste_events_count=s.paste_events_count,
+                injection_attempts=injections_by_session.get(s.id, 0),
+                updated_at=s.updated_at,
+            )
+        )
+
+    return StudentDetailResponse(
+        student_code=student_code,
+        total_sessions=len(detail_items),
+        solved_count=sum(1 for item in detail_items if item.solved),
+        comprehension_verified_count=sum(1 for item in detail_items if item.comprehension_passed),
+        total_attempts=sum(item.attempts_count for item in detail_items),
+        injection_attempts=sum(item.injection_attempts for item in detail_items),
+        paste_events_count=sum(item.paste_events_count for item in detail_items),
+        sessions=detail_items,
     )
 
 
