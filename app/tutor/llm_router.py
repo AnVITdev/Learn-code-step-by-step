@@ -206,7 +206,7 @@ def generate_hint(
             if interaction.output_text:
                 raw_text = interaction.output_text.strip()
                 provider = "gemini"
-        except (httpx.HTTPError, RuntimeError, ValueError, TimeoutError, OSError) as exc:
+        except Exception as exc:  # noqa: BLE001
             logger.warning("Gemini fallback triggered: %s", exc)
             raw_text = None
 
