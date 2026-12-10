@@ -7,7 +7,6 @@ from functools import lru_cache
 
 import httpx
 from google import genai
-from google.genai.errors import APIError
 
 from app.config import get_settings
 from app.models import Problem, SubmissionAttempt
@@ -207,7 +206,7 @@ def generate_hint(
             if interaction.output_text:
                 raw_text = interaction.output_text.strip()
                 provider = "gemini"
-        except (APIError, httpx.HTTPError, ValueError, RuntimeError, OSError) as exc:
+        except Exception as exc:  # noqa: BLE001
             logger.warning("Gemini fallback triggered: %s", exc)
             raw_text = None
 
@@ -228,6 +227,7 @@ def generate_hint(
                 },
                 timeout=6.0,
             )
+            resp.raise_for_status()
             if resp.status_code == 200:
                 choices = resp.json().get("choices", [])
                 if choices:
