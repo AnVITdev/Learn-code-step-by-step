@@ -22,6 +22,8 @@ class Problem(SQLModel, table=True):
     hidden_tests_json: str
     reference_solution: str
     common_errors_json: str = "[]"
+    is_custom: bool = Field(default=False, index=True)
+    created_by: str | None = Field(default=None, index=True)
 
 
 class PracticeSession(SQLModel, table=True):
@@ -89,6 +91,8 @@ class ProblemSummary(BaseModel):
     topic: str
     title: str
     difficulty: str
+    is_custom: bool = False
+    created_by: str | None = None
 
 
 class ProblemPublic(ProblemSummary):
@@ -96,6 +100,16 @@ class ProblemPublic(ProblemSummary):
     function_name: str
     starter_code: str
     public_tests: list[PublicTestCase]
+
+
+class CustomProblemCreateRequest(BaseModel):
+    student_code: str = Field(default="sv01", min_length=1, max_length=40)
+    statement: str = Field(..., min_length=10, max_length=4_000)
+    title: str = Field(default="", max_length=120)
+    function_name: str = Field(default="", max_length=64)
+    starter_code: str = Field(default="", max_length=15_000)
+    difficulty: str = Field(default="Tự chọn", max_length=32)
+    sample_tests: list[PublicTestCase] = Field(default_factory=list)
 
 
 class StartSessionRequest(BaseModel):
@@ -211,6 +225,7 @@ class StudentProgressResponse(BaseModel):
     verified_slugs: list[str] = []
     solved_count: int
     total_problems: int
+    custom_problems_count: int = 0
 
 
 class AttemptHistoryItem(BaseModel):
@@ -228,6 +243,7 @@ class StudentProblemDetailItem(BaseModel):
     problem_slug: str
     topic: str
     title: str
+    is_custom: bool = False
     solved: bool
     comprehension_passed: bool
     attempts_count: int
@@ -252,6 +268,8 @@ class ProblemStatsItem(BaseModel):
     slug: str
     topic: str
     title: str
+    is_custom: bool = False
+    created_by: str | None = None
     sessions_count: int
     solved_count: int
     attempts_count: int

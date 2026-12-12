@@ -26,6 +26,7 @@ _IP_RATE_WINDOW: dict[str, deque[float]] = defaultdict(deque)
 _RUN_RATE_WINDOW: dict[str, deque[float]] = defaultdict(deque)
 _IP_RUN_RATE_WINDOW: dict[str, deque[float]] = defaultdict(deque)
 _IP_SESSION_WINDOW: dict[str, deque[float]] = defaultdict(deque)
+_IP_CUSTOM_PROBLEM_WINDOW: dict[str, deque[float]] = defaultdict(deque)
 _IP_BURST_WINDOW: dict[str, deque[float]] = defaultdict(deque)
 _IP_COMPREHENSION_LOCKS: dict[tuple[str, str], float] = {}
 
@@ -39,6 +40,7 @@ def reset_rate_limiters() -> None:
     _RUN_RATE_WINDOW.clear()
     _IP_RUN_RATE_WINDOW.clear()
     _IP_SESSION_WINDOW.clear()
+    _IP_CUSTOM_PROBLEM_WINDOW.clear()
     _IP_BURST_WINDOW.clear()
     _IP_COMPREHENSION_LOCKS.clear()
 
@@ -132,6 +134,14 @@ def check_session_start_rate_limit(client_ip: str) -> bool:
         _IP_SESSION_WINDOW,
         client_ip,
         get_settings().rate_limit_sessions_per_minute,
+    )
+
+
+def check_custom_problem_rate_limit(client_ip: str) -> bool:
+    return _check_sliding_window(
+        _IP_CUSTOM_PROBLEM_WINDOW,
+        client_ip,
+        10,
     )
 
 

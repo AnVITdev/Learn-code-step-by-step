@@ -400,6 +400,24 @@ def run_in_sandbox(
     passed_count = sum(1 for r in results if r.get("passed"))
     all_passed = (not data.get("fatal")) and passed_count == total and total > 0
 
+    if not data.get("fatal") and total == 0:
+        return SandboxRunResult(
+            passed=False,
+            passed_count=0,
+            total_count=0,
+            error_type="CustomReview",
+            error_line=ast_res.error_line,
+            error_detail=(
+                "Chế độ đề tự do (chưa có test case tự động): mã nguồn hợp lệ về cú pháp & AST. "
+                "Bạn có thể xin gợi ý 4 mức bên phải để gia sư Socratic phản biện từng bước!"
+            ),
+            ast_hint=ast_res.ast_hint,
+            diagnostic_tag=ast_res.diagnostic_tag,
+            stdout=data.get("stdout", ""),
+            results=[],
+            trace_steps=[],
+        )
+
     err_line = data.get("error_line") or (None if all_passed else ast_res.error_line)
     ast_hint = "" if all_passed else ast_res.ast_hint
     diag_tag = "" if all_passed else ast_res.diagnostic_tag
