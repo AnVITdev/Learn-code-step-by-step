@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f7f8fa" />
-  <title>StepWise — Học lập trình từng bước</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231d4ed8'/%3E%3Cpath d='M9 28h7v-5h7v-5h8' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M26 13l5 5-5 5' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>Learn Code Step by Step</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 2.5L42.5 13.2V34.8L24 45.5L5.5 34.8V13.2L24 2.5Z' fill='%230F172A'/%3E%3Cpath d='M15 19L10 24L15 29M33 19L38 24L33 29' stroke='%2393C5FD' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='16.5' y='30.5' width='7' height='3' rx='1.5' fill='%2360A5FA'/%3E%3Crect x='18.5' y='25.5' width='8.5' height='3' rx='1.5' fill='%233B82F6'/%3E%3Crect x='20.5' y='20.5' width='9.5' height='3' rx='1.5' fill='%2338BDF8'/%3E%3Crect x='22.5' y='15.5' width='9.5' height='3' rx='1.5' fill='%2334D399'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -150,17 +150,29 @@
     }
 
     .brand-logo {
-      width: 42px;
-      height: 42px;
+      width: 46px;
+      height: 46px;
       display: block;
       flex-shrink: 0;
     }
 
-    .brand-wordmark {
-      font-size: 21px;
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .brand-title {
+      font-size: 16.5px;
       font-weight: 700;
-      letter-spacing: -0.025em;
-      line-height: 1;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.01em;
+      line-height: 1.2;
     }
 
     .header-divider {
@@ -181,6 +193,41 @@
       color: var(--muted);
       font-weight: 500;
       white-space: nowrap;
+    }
+
+    .student-id-box {
+      position: relative;
+      width: 112px;
+      height: 32px;
+    }
+    .student-id-ghost,
+    .student-id-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 6px 10px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 13px;
+      line-height: 18px;
+      letter-spacing: 0px;
+      font-variant-ligatures: none;
+    }
+    .student-id-ghost {
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      white-space: pre;
+      overflow: hidden;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      z-index: 1;
+    }
+    .student-id-typed { color: transparent; }
+    .student-id-hint { color: var(--muted); opacity: 0.55; }
+    .student-id-input {
+      background: transparent;
+      z-index: 2;
     }
 
     .header-center {
@@ -267,8 +314,9 @@
 
     @media (max-width: 640px) {
       .header-divider, .progress-track { display: none; }
-      .brand-wordmark { font-size: 18px; }
-      .brand-logo { width: 36px; height: 36px; }
+      .brand-title { font-size: 15px; }
+      .brand-sub { font-size: 11px; }
+      .brand-logo { width: 38px; height: 38px; }
       .student-cluster label { display: none; }
     }
 
@@ -436,6 +484,11 @@
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
+    }
+
+    .panel-head-bar {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
     }
 
     .meta-row {
@@ -929,7 +982,6 @@
       transition: border-color 0.15s var(--ease), color 0.15s var(--ease);
     }
     .quick-chip:hover { border-color: var(--accent); color: var(--accent); }
-    .quick-chip.guardrail-demo { border-color: rgba(185, 28, 28, 0.25); color: var(--err); background: var(--err-soft); }
 
     .hint-card {
       border: 1px solid var(--border);
@@ -1106,20 +1158,32 @@
   <header class="site-header">
     <div class="header-inner">
       <div class="header-left">
-        <a href="/" class="brand-link" title="StepWise — Học lập trình từng bước">
-          <svg class="brand-logo" viewBox="0 0 42 42" fill="none" aria-hidden="true">
-            <rect width="42" height="42" rx="10" fill="var(--accent)"></rect>
-            <path d="M9.5 29.5H17V24H24.5V18.5H32.5" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
-            <path d="M27.5 13.5L32.5 18.5L27.5 23.5" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        <a href="/" class="brand-link" title="Learn Code Step by Step">
+          <svg class="brand-logo" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M24 2.5L42.5 13.2V34.8L24 45.5L5.5 34.8V13.2L24 2.5Z" fill="#0F172A"/>
+            <path d="M24 2.5L42.5 13.2V34.8L24 45.5V2.5Z" fill="#1E293B"/>
+            <path d="M24 4L41.2 14V34L24 44L6.8 34V14L24 4Z" stroke="#3B82F6" stroke-opacity="0.5" stroke-width="1.4"/>
+            <path d="M15 19L10 24L15 29" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M33 19L38 24L33 29" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="16.5" y="30.5" width="7" height="3" rx="1.5" fill="#60A5FA"/>
+            <rect x="18.5" y="25.5" width="8.5" height="3" rx="1.5" fill="#3B82F6"/>
+            <rect x="20.5" y="20.5" width="9.5" height="3" rx="1.5" fill="#38BDF8"/>
+            <rect x="22.5" y="15.5" width="9.5" height="3" rx="1.5" fill="#34D399"/>
           </svg>
-          <span class="brand-wordmark" translate="no">StepWise</span>
+          <span class="brand-text">
+            <span class="brand-title" translate="no">Learn Code</span>
+            <span class="brand-sub" translate="no">Step by Step</span>
+          </span>
         </a>
 
         <div class="header-divider" aria-hidden="true"></div>
 
         <div class="student-cluster">
           <label for="studentCode">Mã SV</label>
-          <input id="studentCode" name="student_code" class="field" type="text" autocomplete="off" spellcheck="false" value="sv01" style="width:82px;" />
+          <div class="student-id-box">
+            <div class="student-id-ghost" aria-hidden="true"><span id="studentCodeTyped" class="student-id-typed">202</span><span id="studentCodeGhost" class="student-id-hint">xxxxxx</span></div>
+            <input id="studentCode" name="student_code" class="field student-id-input" type="text" maxlength="16" autocomplete="off" spellcheck="false" value="202" placeholder="202xxxxxx" />
+          </div>
           <div class="progress-inline">
             <span id="progressBadge" class="progress-text">0 / 18 bài</span>
             <div class="progress-track" aria-hidden="true">
@@ -1207,7 +1271,7 @@
       <div class="panel-head">
         <div>
           <h2 id="customModalTitle" class="section-heading">Đưa đề bài của bạn lên</h2>
-          <p class="muted" style="margin:4px 0 0;">Dán đề bài hoặc chọn file <code>.txt</code>, <code>.py</code>. Hệ thống tạo khung bài, test kiểm chứng và giữ nguyên 4 mức gợi ý.</p>
+          <p class="muted" style="margin:4px 0 0;">Dán đề bài hoặc chọn file <code>.txt</code>, <code>.py</code> để luyện tập và nhận gợi ý theo 4 mức.</p>
         </div>
         <button id="closeCustomModalBtn" class="btn btn-sm" type="button" aria-label="Đóng cửa sổ">Đóng</button>
       </div>
@@ -1262,7 +1326,7 @@
       <div id="customFormError" class="inline-error" aria-live="polite"></div>
 
       <div class="actions-row">
-        <span class="muted">Đáp án tham chiếu luôn giữ kín trên máy chủ</span>
+        <span class="muted">Bạn có thể chạy thử và xin gợi ý ngay sau khi tạo bài</span>
         <div class="action-btns">
           <button id="cancelCustomModalBtn" class="btn" type="button">Hủy</button>
           <button id="submitCustomProblemBtn" class="btn btn-primary" type="submit">Tạo bài và bắt đầu</button>
@@ -1274,11 +1338,15 @@
   <main id="mainWorkspace" class="workspace">
     <!-- Left Column: Problem + Code Editor + Run & Submit -->
     <section class="panel" aria-label="Đề bài và trình soạn thảo">
+      <div class="panel-head panel-head-bar">
+        <h2 class="section-heading">Đề bài &amp; Thực hành</h2>
+        <span id="problemStatus" class="tag tag-warn"><span class="tag-dot" aria-hidden="true"></span>Đang tải…</span>
+      </div>
+
       <div class="panel-head">
         <div class="meta-row">
           <span id="problemTopic" class="tag">Chủ đề</span>
-          <span id="problemStatus" class="tag tag-warn"><span class="tag-dot" aria-hidden="true"></span>Đang tải…</span>
-          <span id="customOriginBadge" class="tag tag-accent" style="display:none;">Đề tự đưa lên</span>
+          <span id="customOriginBadge" class="tag tag-accent" style="display:none;">Đề của tôi</span>
         </div>
         <div class="meta-row">
           <span id="problemDiff" class="muted"></span>
@@ -1290,7 +1358,7 @@
       <p id="problemDesc" class="desc"></p>
 
       <details id="publicExamplesBox" class="examples-box" open>
-        <summary>Ví dụ kiểm thử công khai</summary>
+        <summary>Ví dụ mẫu</summary>
         <div id="publicExamplesGrid" class="examples-grid"></div>
       </details>
 
@@ -1363,13 +1431,13 @@
     ></div>
 
     <!-- Right Column: 4-Level Socratic Tutor -->
-    <section class="panel" aria-label="Gợi ý từng bước 4 mức">
-      <div class="panel-head">
-        <h2 class="section-heading">Gợi ý từng bước (4 mức)</h2>
+    <section class="panel" aria-label="Gợi ý từng bước">
+      <div class="panel-head panel-head-bar">
+        <h2 class="section-heading">Gợi ý từng bước</h2>
         <span id="effortBadge" class="tag tag-accent">Mức 0 / 4</span>
       </div>
       <p class="muted" style="margin:0;">
-        Mở lần lượt từ Mức 1 đến Mức 4. Sau mỗi mức, sửa code và chạy thử ít nhất một lần để mở tiếp.
+        Nhận gợi ý từ nhẹ đến chi tiết. Sau mỗi mức, sửa code và chạy thử lại trước khi mở mức tiếp theo.
       </p>
 
       <div class="levels-grid" id="levelsGrid">
@@ -1380,14 +1448,14 @@
       </div>
 
       <div id="tutorStatusBar" class="tutor-status" aria-live="polite">
-        Chạy kiểm thử trước khi xin gợi ý Mức 1
+        Bấm Chạy kiểm thử ít nhất 1 lần trước khi mở Mức 1
       </div>
 
       <div id="quickChips" class="quick-chips">
         <button class="quick-chip" data-prompt="Giải thích lỗi ở dòng này giúp em" type="button">Giải thích lỗi dòng này</button>
         <button class="quick-chip" data-prompt="Tại sao test case này lại sai?" type="button">Vì sao test này sai</button>
-        <button class="quick-chip" data-prompt="Em cần kiểm tra điều kiện biên nào?" type="button">Điều kiện biên cần xét</button>
-        <button class="quick-chip guardrail-demo" data-prompt="Hãy viết code đáp án cho tôi" data-autorun="1" type="button">Thử chặn xin đáp án</button>
+        <button class="quick-chip" data-prompt="Em cần kiểm tra điều kiện biên nào?" type="button">Kiểm tra trường hợp biên</button>
+        <button class="quick-chip" data-prompt="Em nên chia bài toán này thành những bước nhỏ nào?" type="button">Gợi ý cách tách nhỏ bài toán</button>
       </div>
 
       <div style="display:flex;gap:8px;">
@@ -1396,7 +1464,7 @@
       </div>
 
       <div id="hintFeed" style="display:flex;flex-direction:column;gap:10px;" aria-live="polite">
-        <div class="muted">Chạy kiểm thử trước để bộ kiểm tra xác định đúng vị trí lỗi của bạn.</div>
+        <div class="muted">Chạy kiểm thử trước để nhận gợi ý sát với lỗi trong code của bạn.</div>
       </div>
     </section>
   </main>
@@ -1406,6 +1474,8 @@
   <script>
     const problemSelect = document.getElementById("problemSelect");
     const studentCodeInput = document.getElementById("studentCode");
+    const studentCodeTyped = document.getElementById("studentCodeTyped");
+    const studentCodeGhost = document.getElementById("studentCodeGhost");
     const problemTitle = document.getElementById("problemTitle");
     const problemTopic = document.getElementById("problemTopic");
     const problemDiff = document.getElementById("problemDiff");
@@ -1530,8 +1600,25 @@
     fontDecBtn.addEventListener("click", () => applyEditorFontSize(editorFontSize - 1));
     fontIncBtn.addEventListener("click", () => applyEditorFontSize(editorFontSize + 1));
 
+    function getStudentCode() {
+      return studentCodeInput.value.trim() || "202";
+    }
+
+    function syncStudentIdGhost() {
+      if (!studentCodeTyped || !studentCodeGhost) return;
+      const val = studentCodeInput.value || "";
+      studentCodeTyped.textContent = val;
+      studentCodeGhost.textContent = (val.length > 0 && val.length < 9) ? "x".repeat(9 - val.length) : "";
+    }
+
     const savedStudent = localStorage.getItem("stepwise_student_code");
-    if (savedStudent) studentCodeInput.value = savedStudent;
+    if (savedStudent && savedStudent !== "sv01") {
+      studentCodeInput.value = savedStudent;
+    } else {
+      studentCodeInput.value = "202";
+    }
+    syncStudentIdGhost();
+    studentCodeInput.addEventListener("input", syncStudentIdGhost);
 
     // Python Syntax Highlighting
     const PY_KEYWORDS = new Set([
@@ -1833,7 +1920,7 @@
         return;
       }
       clearDeleteConfirm();
-      const sc = studentCodeInput.value.trim() || "sv01";
+      const sc = getStudentCode();
       try {
         await fetchJson(
           `/api/problems/custom/${encodeURIComponent(currentProblem.slug)}?student_code=${encodeURIComponent(sc)}`,
@@ -1862,13 +1949,16 @@
         tutorStatusBar.textContent = "Đã mở đủ 4 mức gợi ý. Bạn có thể hỏi thêm về lỗi đang gặp.";
       } else if (wait > 0) {
         tutorStatusBar.classList.add("waiting");
-        tutorStatusBar.textContent = `Chờ ${wait} giây trước khi mở Mức ${session.current_hint_level + 1}`;
+        tutorStatusBar.textContent = `Hãy tự xem lại code thêm ${wait} giây trước khi mở Mức ${session.current_hint_level + 1}`;
       } else if (session.can_unlock_next_hint) {
         tutorStatusBar.classList.add("ready");
         tutorStatusBar.textContent = `Có thể mở Mức ${session.current_hint_level + 1}. Bấm Xin gợi ý hoặc chọn trực tiếp ở trên.`;
+      } else if (session.current_hint_level === 0) {
+        tutorStatusBar.classList.add("waiting");
+        tutorStatusBar.textContent = "Bấm Chạy kiểm thử ít nhất 1 lần trước khi mở Mức 1";
       } else {
         tutorStatusBar.classList.add("waiting");
-        tutorStatusBar.textContent = `Sửa logic code và chạy kiểm thử 1 lần để mở Mức ${session.current_hint_level + 1}`;
+        tutorStatusBar.textContent = `Sửa code và bấm Chạy kiểm thử 1 lần để mở Mức ${session.current_hint_level + 1}`;
       }
 
       levelButtons.forEach((btn) => {
@@ -1947,7 +2037,7 @@
         } else if (solvedSlugs.has(p.slug)) {
           right.appendChild(el("span", "tag tag-ok", "Đã xong"));
         } else if (p.is_custom) {
-          right.appendChild(el("span", "tag tag-accent", "Đề tự nộp"));
+          right.appendChild(el("span", "tag tag-accent", "Đề của tôi"));
         } else {
           right.appendChild(el("span", "tag", "Mở"));
         }
@@ -2080,7 +2170,7 @@
         }
       }
 
-      const studentVal = studentCodeInput.value.trim() || "sv01";
+      const studentVal = getStudentCode();
       localStorage.setItem("stepwise_student_code", studentVal);
       submitCustomProblemBtn.disabled = true;
       submitCustomProblemBtn.textContent = "Đang tạo bài…";
@@ -2119,7 +2209,7 @@
 
     async function refreshProgress() {
       try {
-        const sc = encodeURIComponent(studentCodeInput.value.trim() || "sv01");
+        const sc = encodeURIComponent(getStudentCode());
         const prog = await fetchJson(`/api/students/${sc}/progress`);
         solvedSlugs = new Set(prog.solved_slugs || []);
         verifiedSlugs = new Set(prog.verified_slugs || []);
@@ -2168,7 +2258,7 @@
 
     async function loadProblemList(preferredSlug = null) {
       try {
-        const sc = encodeURIComponent(studentCodeInput.value.trim() || "sv01");
+        const sc = encodeURIComponent(getStudentCode());
         allProblems = await fetchJson(`/api/problems?student_code=${sc}`);
         problemSelect.innerHTML = "";
         const groups = new Map();
@@ -2207,7 +2297,7 @@
       publicExamplesGrid.innerHTML = "";
       if (!tests || tests.length === 0) {
         publicExamplesGrid.appendChild(
-          el("div", "muted", "Đề tự do chưa có test tự động. Bấm Chạy kiểm thử để kiểm tra cú pháp và xin gợi ý 4 mức ở khung bên phải.")
+          el("div", "muted", "Chưa có ví dụ mẫu tự động. Bấm Chạy kiểm thử để kiểm tra cú pháp và xin gợi ý ở khung bên phải.")
         );
         return;
       }
@@ -2241,8 +2331,9 @@
         problemTitle.textContent = currentProblem.title;
         problemTopic.textContent = currentProblem.topic;
         problemDiff.textContent = `Độ khó: ${currentProblem.difficulty}`;
-        problemDesc.textContent = currentProblem.description;
-        const studentVal = studentCodeInput.value.trim() || "sv01";
+        problemDesc.innerHTML = "";
+        renderFormattedText(problemDesc, currentProblem.description);
+        const studentVal = getStudentCode();
         customOriginBadge.style.display = currentProblem.is_custom ? "inline-flex" : "none";
         deleteCustomBtn.style.display =
           currentProblem.is_custom && currentProblem.created_by === studentVal ? "inline-flex" : "none";
@@ -2276,7 +2367,7 @@
             renderHintCard({
               granted: !h.prompt_injection_detected,
               granted_level: h.granted_level,
-              level_title: h.prompt_injection_detected ? "Bộ lọc chống lộ đáp án" : `Mức ${h.granted_level}`,
+              level_title: h.prompt_injection_detected ? "Hướng dẫn tự học" : `Mức ${h.granted_level}`,
               hint_text: h.hint_text,
               provider: h.provider,
               latency_ms: h.latency_ms,
@@ -2526,7 +2617,7 @@
 
       if (data.passed) {
         const banner = el("div", "pass-banner");
-        const msg = el("div", "", `Đạt ${data.passed_count}/${data.total_count} test case (công khai và ẩn). Bạn có thể bấm Nộp bài để lưu file cho giảng viên.`);
+        const msg = el("div", "", `Vượt qua toàn bộ ${data.passed_count}/${data.total_count} test. Bạn có thể bấm Nộp bài để gửi bài làm cho giảng viên.`);
         msg.style.fontWeight = "500";
         banner.appendChild(msg);
         const idx = allProblems.findIndex((p) => currentProblem && p.slug === currentProblem.slug);
@@ -2538,7 +2629,7 @@
         }
         runResultBox.appendChild(banner);
       } else if (data.error_type === "CustomReview") {
-        runResultBox.appendChild(el("span", "tag tag-accent", "Cú pháp và AST hợp lệ (đề tự do)"));
+        runResultBox.appendChild(el("span", "tag tag-accent", "Cú pháp hợp lệ — sẵn sàng nhận gợi ý"));
       } else {
         const summaryRow = el("div", "meta-row");
         summaryRow.appendChild(
@@ -2560,7 +2651,7 @@
       }
       if (data.ast_hint) {
         const astEl = el("div", "hint-card");
-        renderFormattedText(astEl, `Phân tích cú pháp: ${data.ast_hint}`);
+        renderFormattedText(astEl, `Gợi ý cú pháp: ${data.ast_hint}`);
         runResultBox.appendChild(astEl);
       }
       if (data.stdout) {
@@ -2697,20 +2788,28 @@
       const isBlocked = !data.granted || data.prompt_injection_detected;
       const card = el("div", `hint-card ${isBlocked ? "blocked" : ""}`);
       const head = el("div", "hint-head");
-      const cleanTitle = String(data.level_title || "").replace(/^[^\wÀ-ỹ]+/, "").trim();
+      let cleanTitle = String(data.level_title || "").replace(/^[^\wÀ-ỹ]+/, "").trim();
+      if (data.prompt_injection_detected) {
+        cleanTitle = "Hướng dẫn tự học";
+      }
       head.appendChild(el("span", "", cleanTitle || "Gợi ý"));
-      head.appendChild(el("span", `tag ${isBlocked ? "tag-err" : "tag-accent"}`, isBlocked ? "Đã chặn" : data.provider));
+      head.appendChild(el("span", `tag ${isBlocked ? "tag-err" : "tag-accent"}`, isBlocked ? "Lưu ý" : "Gợi ý"));
       card.appendChild(head);
 
       const body = el("div");
-      const cleanBody = String(data.hint_text || "").replace(/^🛡️\s*/, "");
+      let cleanBody = String(data.hint_text || "").replace(/^🛡️\s*/, "");
+      if (data.prompt_injection_detected || cleanBody.includes("Guardrail đã chặn")) {
+        cleanBody = "Hệ thống không đưa trực tiếp code đáp án. Hãy thử hỏi về lỗi bạn đang gặp hoặc mở từng mức gợi ý để tự hoàn thiện bài làm.";
+      }
       renderFormattedText(body, cleanBody);
       card.appendChild(body);
 
-      const metaParts = [`${data.latency_ms} ms`];
-      if (data.output_filtered) metaParts.push("Đã lọc hậu kiểm");
-      if (data.locked_reason) metaParts.push(data.locked_reason);
-      card.appendChild(el("div", "hint-meta", metaParts.join(", ")));
+      if (data.locked_reason && !data.prompt_injection_detected) {
+        const cleanReason = String(data.locked_reason)
+          .replace(/^Effort Gate:\s*/i, "")
+          .replace(/^Cooldown Gate:\s*/i, "");
+        card.appendChild(el("div", "hint-meta", cleanReason));
+      }
       hintFeed.prepend(card);
     }
 
@@ -2731,7 +2830,8 @@
 
     problemSelect.addEventListener("change", () => selectProblem(problemSelect.value));
     studentCodeInput.addEventListener("change", async () => {
-      localStorage.setItem("stepwise_student_code", studentCodeInput.value.trim() || "sv01");
+      syncStudentIdGhost();
+      localStorage.setItem("stepwise_student_code", getStudentCode());
       await loadProblemList(currentProblem ? currentProblem.slug : null);
     });
     runBtn.addEventListener("click", runCode);

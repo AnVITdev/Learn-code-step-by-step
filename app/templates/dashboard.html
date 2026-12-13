@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f6f7f9" />
-  <title>StepWise — Dashboard Giảng Viên</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231d4ed8'/%3E%3Cpath d='M9 28h7v-5h7v-5h8' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M26 13l5 5-5 5' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>Learn Code Step by Step — Dashboard Giảng Viên</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 2.5L42.5 13.2V34.8L24 45.5L5.5 34.8V13.2L24 2.5Z' fill='%230F172A'/%3E%3Cpath d='M15 19L10 24L15 29M33 19L38 24L33 29' stroke='%2393C5FD' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='16.5' y='30.5' width='7' height='3' rx='1.5' fill='%2360A5FA'/%3E%3Crect x='18.5' y='25.5' width='8.5' height='3' rx='1.5' fill='%233B82F6'/%3E%3Crect x='20.5' y='20.5' width='9.5' height='3' rx='1.5' fill='%2338BDF8'/%3E%3Crect x='22.5' y='15.5' width='9.5' height='3' rx='1.5' fill='%2334D399'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -151,19 +151,31 @@
     }
 
     .brand-logo {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       display: block;
       flex-shrink: 0;
     }
 
-    .brand-wordmark {
-      font-size: 19px;
-      font-weight: 700;
-      letter-spacing: -0.025em;
-      line-height: 1;
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
       white-space: nowrap;
       transition: opacity 0.15s var(--ease);
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.01em;
+      line-height: 1.2;
     }
 
     .app-shell.sidebar-collapsed .sidebar-head {
@@ -173,7 +185,7 @@
     .app-shell.sidebar-collapsed .sidebar-brand {
       display: none;
     }
-    .app-shell.sidebar-collapsed .brand-wordmark,
+    .app-shell.sidebar-collapsed .brand-text,
     .app-shell.sidebar-collapsed .nav-section-title,
     .app-shell.sidebar-collapsed .nav-label,
     .app-shell.sidebar-collapsed .nav-badge {
@@ -715,7 +727,7 @@
       .app-shell.sidebar-collapsed .sidebar-brand {
         display: inline-flex;
       }
-      .app-shell.sidebar-collapsed .brand-wordmark,
+      .app-shell.sidebar-collapsed .brand-text,
       .app-shell.sidebar-collapsed .nav-section-title,
       .app-shell.sidebar-collapsed .nav-label,
       .app-shell.sidebar-collapsed .nav-badge {
@@ -752,13 +764,22 @@
     <!-- Collapsible Sidebar -->
     <aside id="dashSidebar" class="sidebar" aria-label="Thanh mục điều hướng">
       <div class="sidebar-head">
-        <a href="/" class="sidebar-brand" title="StepWise — Học lập trình từng bước">
-          <svg class="brand-logo" viewBox="0 0 42 42" fill="none" aria-hidden="true">
-            <rect width="42" height="42" rx="10" fill="var(--accent)"></rect>
-            <path d="M9.5 29.5H17V24H24.5V18.5H32.5" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
-            <path d="M27.5 13.5L32.5 18.5L27.5 23.5" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        <a href="/" class="sidebar-brand" title="Learn Code Step by Step">
+          <svg class="brand-logo" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M24 2.5L42.5 13.2V34.8L24 45.5L5.5 34.8V13.2L24 2.5Z" fill="#0F172A"/>
+            <path d="M24 2.5L42.5 13.2V34.8L24 45.5V2.5Z" fill="#1E293B"/>
+            <path d="M24 4L41.2 14V34L24 44L6.8 34V14L24 4Z" stroke="#3B82F6" stroke-opacity="0.5" stroke-width="1.4"/>
+            <path d="M15 19L10 24L15 29" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M33 19L38 24L33 29" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="16.5" y="30.5" width="7" height="3" rx="1.5" fill="#60A5FA"/>
+            <rect x="18.5" y="25.5" width="8.5" height="3" rx="1.5" fill="#3B82F6"/>
+            <rect x="20.5" y="20.5" width="9.5" height="3" rx="1.5" fill="#38BDF8"/>
+            <rect x="22.5" y="15.5" width="9.5" height="3" rx="1.5" fill="#34D399"/>
           </svg>
-          <span class="brand-wordmark" translate="no">StepWise</span>
+          <span class="brand-text">
+            <span class="brand-title" translate="no">Learn Code</span>
+            <span class="brand-sub" translate="no">Step by Step</span>
+          </span>
         </a>
         <button id="sidebarToggleBtn" class="icon-btn desktop-collapse-btn" type="button" aria-label="Thu gọn hoặc mở thanh mục" aria-expanded="true" title="Thu gọn hoặc mở thanh mục (Ctrl+B)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -798,11 +819,11 @@
             </svg>
             <span class="nav-label">Chủ đề</span>
           </a>
-          <a href="#sec-health" class="nav-item" data-section="sec-health" title="Tình trạng lớp và bộ lọc">
+          <a href="#sec-health" class="nav-item" data-section="sec-health" title="Tình trạng lớp">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
             </svg>
-            <span class="nav-label">Bộ lọc Guardrail</span>
+            <span class="nav-label">Tình trạng lớp</span>
             <span id="navBadgeGuardrail" class="nav-badge err">0</span>
           </a>
           <a href="#sec-students" class="nav-item" data-section="sec-students" title="Danh sách sinh viên">
@@ -845,12 +866,12 @@
             <span class="nav-label">Cần chú ý</span>
             <span id="navBadgeAttention" class="nav-badge warn">0</span>
           </button>
-          <button class="nav-item quick-student-filter" data-qfilter="injection" type="button" title="Bị chặn xin đáp án">
+          <button class="nav-item quick-student-filter" data-qfilter="injection" type="button" title="Sinh viên xin đáp án trực tiếp">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10"></circle>
               <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
             </svg>
-            <span class="nav-label">Bị chặn xin đáp án</span>
+            <span class="nav-label">Xin đáp án trực tiếp</span>
           </button>
           <button class="nav-item quick-student-filter" data-qfilter="paste" type="button" title="Có dấu hiệu dán đoạn code lớn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -894,7 +915,7 @@
           </button>
           <div class="topbar-title">
             <h1>Dashboard Giảng Viên</h1>
-            <p>Theo dõi bài nộp code, tiến độ lớp và cảnh báo lạm dụng AI</p>
+            <p>Quản lý bài nộp, theo dõi tiến độ lớp và hỗ trợ sinh viên gặp khó khăn</p>
           </div>
         </div>
         <div class="topbar-actions">
@@ -974,8 +995,8 @@
           <div id="sec-health" class="card">
             <div class="card-head">
               <div class="card-title-wrap">
-                <h2>Tình trạng lớp và bộ lọc Guardrail</h2>
-                <p>Tỷ lệ tự sửa thành công, xác nhận hiểu bài và số lượt chặn xin đáp án</p>
+                <h2>Tình trạng lớp học</h2>
+                <p>Tỷ lệ tự sửa thành công, xác nhận hiểu bài và mức độ phụ thuộc gợi ý</p>
               </div>
             </div>
             <div id="healthCard" class="health-list"></div>
@@ -993,7 +1014,7 @@
               <div id="studentFilterPills" class="controls-row">
                 <button class="filter-pill active" data-filter="all" type="button">Tất cả</button>
                 <button class="filter-pill" data-filter="attention" type="button">Cần chú ý</button>
-                <button class="filter-pill" data-filter="injection" type="button">Bị chặn</button>
+                <button class="filter-pill" data-filter="injection" type="button">Xin đáp án</button>
                 <button class="filter-pill" data-filter="paste" type="button">Dán code lớn</button>
               </div>
             </div>
@@ -1009,7 +1030,7 @@
                   <th class="sortable" data-table="student" data-key="attempts_count">Lần chạy</th>
                   <th class="sortable" data-table="student" data-key="max_hint_level_used">Mức gợi ý cao nhất</th>
                   <th class="sortable" data-table="student" data-key="level_3_4_count">Mức 3–4</th>
-                  <th class="sortable" data-table="student" data-key="injection_attempts">Bị chặn</th>
+                  <th class="sortable" data-table="student" data-key="injection_attempts">Xin đáp án</th>
                   <th class="sortable" data-table="student" data-key="paste_events_count">Dán code lớn</th>
                 </tr>
               </thead>
@@ -1077,7 +1098,7 @@
               <th>Trạng thái</th>
               <th>Lần chạy</th>
               <th>Mức gợi ý</th>
-              <th>Bị chặn</th>
+              <th>Xin đáp án</th>
               <th>Dán code lớn</th>
             </tr>
           </thead>
@@ -1568,8 +1589,8 @@
 
       const miniGrid = el("div", "health-metric-grid");
       [
-        ["Chặn xin đáp án", String(d.injection_blocked_count), "var(--err)"],
-        ["Lọc hậu kiểm", String(d.output_filtered_count), "var(--warn)"],
+        ["Xin đáp án trực tiếp", String(d.injection_blocked_count), "var(--err)"],
+        ["Gợi ý đã điều chỉnh", String(d.output_filtered_count), "var(--warn)"],
         ["Tổng gợi ý đã cấp", String(d.total_hints), "var(--ink)"],
       ].forEach(([lbl, val, col]) => {
         const m = el("div", "health-mini");
@@ -1712,7 +1733,7 @@
           ["Tự sửa đạt", detail.solved_count],
           ["Đã hiểu bài", detail.comprehension_verified_count],
           ["Tổng lần chạy", detail.total_attempts],
-          ["Bị chặn", detail.injection_attempts],
+          ["Xin đáp án", detail.injection_attempts],
           ["Dán code lớn", detail.paste_events_count],
         ].forEach(([label, val]) => {
           const box = el("div", "kpi");
@@ -1819,7 +1840,7 @@
         kpiGrid.appendChild(buildKpiCard("Bài nộp của học sinh", cachedSubmissions.length, "Lưu dạng file .py để đọc và tải"));
         kpiGrid.appendChild(buildKpiCard("Tỷ lệ tự sửa thành công", `${d.solve_rate_pct}%`, `${d.student_stats.length} sinh viên hoạt động`));
         kpiGrid.appendChild(buildKpiCard("Độ trễ gợi ý TB", `${d.avg_hint_latency_ms} ms`, `${d.total_hints} gợi ý, ${customCount} đề tự nộp`));
-        kpiGrid.appendChild(buildKpiCard("Lượt chặn xin đáp án", d.injection_blocked_count, `${d.output_filtered_count} lần lọc hậu kiểm`));
+        kpiGrid.appendChild(buildKpiCard("Lượt xin đáp án trực tiếp", d.injection_blocked_count, `${d.output_filtered_count} gợi ý cần điều chỉnh`));
 
         renderSubmissionsTable();
         renderTopicChart(d.problem_stats);
