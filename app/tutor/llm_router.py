@@ -122,6 +122,32 @@ def build_deterministic_hint(
         }
         return ast_specific.get(level, ast_specific[1])
 
+    if err_type == "CustomReview":
+        if common_errors:
+            entry = common_errors[0]
+            key = f"level_{level}"
+            if entry.get(key):
+                return entry[key]
+        custom_hints = {
+            1: (
+                f"Hàm `{problem.function_name}` của bạn đã chạy hợp lệ về cú pháp. "
+                "Nếu tự thử 1 trường hợp thường và 1 trường hợp biên theo đề bài, kết quả của bạn có khớp hoàn toàn không?"
+            ),
+            2: (
+                f"Hãy khoanh vùng kiểm tra nhánh điều kiện biên và câu lệnh `return` trong `{problem.function_name}` "
+                f"để đảm bảo khớp mọi yêu cầu của đề bài."
+            ),
+            3: (
+                "Khi tự kiểm chứng bài toán Python chưa có bộ test sẵn, cần kiểm tra đủ 3 nhóm dữ liệu: "
+                "giá trị điển hình, giá trị biên (0, rỗng, 1 phần tử), và kiểu dữ liệu trả về."
+            ),
+            4: (
+                f"Hướng hoàn thiện `{problem.function_name}`: rà lại từng yêu cầu trong đề bài theo thứ tự "
+                "đầu vào → biến đổi trung gian → giá trị `return`, rồi tự đối chiếu bằng 2–3 ví dụ nhỏ để xác nhận không thiếu nhánh xử lý."
+            ),
+        }
+        return custom_hints.get(level, custom_hints[1])
+
     if common_errors:
         entry = common_errors[0]
         key = f"level_{level}"
@@ -181,7 +207,7 @@ def generate_hint(
     # Lean context: only pass verified error localization + student's current code (saves ~60-70% tokens)
     user_prompt = (
         f"Bài tập: {problem.title} (hàm `{problem.function_name}`)\n"
-        f"Mô tả ngắn: {problem.description[:300]}\n"
+        f"Mô tả ngắn: {problem.description[:600]}\n"
         f"Kết quả kiểm chứng xác định: error_type={err_type}, error_line={err_line}, detail={err_detail}\n"
         f"Gợi ý AST cục bộ: {ast_hint or 'không có'}\n"
         f"Code hiện tại của sinh viên:\n```python\n{student_code[:1500]}\n```\n"

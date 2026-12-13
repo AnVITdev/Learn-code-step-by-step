@@ -34,20 +34,28 @@ engine = create_engine(db_url, echo=False, connect_args=connect_args)
 def _ensure_schema_columns(target_engine) -> None:
     """Add new columns idempotently on existing SQLite/Postgres databases."""
     inspector = inspect(target_engine)
-    if "practicesession" not in inspector.get_table_names():
-        return
-    existing = {col["name"] for col in inspector.get_columns("practicesession")}
-    migrations = [
-        ("paste_events_count", "INTEGER NOT NULL DEFAULT 0"),
-        ("comprehension_passed", "BOOLEAN NOT NULL DEFAULT FALSE"),
-        ("comprehension_attempts", "INTEGER NOT NULL DEFAULT 0"),
-    ]
-    missing = [(col, ddl) for col, ddl in migrations if col not in existing]
-    if not missing:
-        return
+    table_names = set(inspector.get_table_names())
+
+    table_migrations: dict[str, list[tuple[str, str]]] = {
+        "practicesession": [
+            ("paste_events_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("comprehension_passed", "BOOLEAN NOT NULL DEFAULT FALSE"),
+            ("comprehension_attempts", "INTEGER NOT NULL DEFAULT 0"),
+        ],
+        "problem": [
+            ("is_custom", "BOOLEAN NOT NULL DEFAULT FALSE"),
+            ("created_by", "TEXT"),
+        ],
+    }
+
     with target_engine.begin() as conn:
-        for col, ddl in missing:
-            conn.execute(text(f"ALTER TABLE practicesession ADD COLUMN {col} {ddl}"))
+        for tbl, migrations in table_migrations.items():
+            if tbl not in table_names:
+                continue
+            existing = {col["name"] for col in inspector.get_columns(tbl)}
+            for col, ddl in migrations:
+                if col not in existing:
+                    conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN {col} {ddl}"))
 
 
 def create_db_and_tables() -> None:

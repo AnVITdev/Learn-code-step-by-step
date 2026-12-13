@@ -21,6 +21,7 @@ from app.db import DBSessionDep, create_db_and_tables, seed_problems
 from app.models import (
     AttemptHistoryItem,
     ComprehensionQuestionPublic,
+    CustomProblemCreateRequest,
     DashboardSummaryResponse,
     HintLog,
     HintLogItem,
@@ -46,9 +47,11 @@ from app.models import (
     VerifyComprehensionRequest,
     VerifyComprehensionResponse,
 )
+from app.tutor.problem_builder import build_custom_problem
 from app.tutor.state_machine import (
     build_session_state,
     check_code_run_rate_limit,
+    check_custom_problem_rate_limit,
     check_session_start_rate_limit,
     is_ip_comprehension_locked,
     process_hint_request,
@@ -104,26 +107,12 @@ def dashboard_page(request: Request):
     return templates.TemplateResponse(request=request, name="dashboard.html")
 
 
-@app.get("/api/problems", response_model=list[ProblemSummary])
-def list_problems(db: DBSessionDep) -> list[ProblemSummary]:
-    problems = db.exec(select(Problem).order_by(Problem.id)).all()
-    return [
-        ProblemSummary(
-            id=p.id or 0,
-            slug=p.slug,
-            topic=p.topic,
-            title=p.title,
-            difficulty=p.difficulty,
-        )
-        for p in problems
-    ]
+def _sanitize_student_code(raw: str | None) -> str:
+    cleaned = "".join(ch for ch in (raw or "") if ch.isprintable() and ch not in "\r\n\t")
+    return cleaned.strip()[:40] or "sv01"
 
 
-@app.get("/api/problems/{slug}", response_model=ProblemPublic)
-def get_problem(slug: str, db: DBSessionDep) -> ProblemPublic:
-    problem = db.exec(select(Problem).where(Problem.slug == slug)).first()
-    if not problem:
-        raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
+def _to_problem_public(problem: Problem) -> ProblemPublic:
     public_tests = [
         PublicTestCase(**t) for t in json.loads(problem.public_tests_json or "[]")
     ]
@@ -133,11 +122,134 @@ def get_problem(slug: str, db: DBSessionDep) -> ProblemPublic:
         topic=problem.topic,
         title=problem.title,
         difficulty=problem.difficulty,
+        is_custom=problem.is_custom,
+        created_by=problem.created_by,
         description=problem.description,
         function_name=problem.function_name,
         starter_code=problem.starter_code,
         public_tests=public_tests,
     )
+
+
+@app.get("/api/problems", response_model=list[ProblemSummary])
+def list_problems(
+    db: DBSessionDep,
+    student_code: str = Query(default="", max_length=40),
+    include_custom: bool = Query(default=False),
+) -> list[ProblemSummary]:
+    all_rows = db.exec(select(Problem).order_by(Problem.id)).all()
+    clean_sc = student_code.strip()
+    if include_custom:
+        problems = all_rows
+    elif clean_sc:
+        problems = [
+            p for p in all_rows if (not p.is_custom) or (p.created_by == clean_sc)
+        ]
+    else:
+        problems = [p for p in all_rows if not p.is_custom]
+    return [
+        ProblemSummary(
+            id=p.id or 0,
+            slug=p.slug,
+            topic=p.topic,
+            title=p.title,
+            difficulty=p.difficulty,
+            is_custom=p.is_custom,
+            created_by=p.created_by,
+        )
+        for p in problems
+    ]
+
+
+@app.post("/api/problems/custom", response_model=ProblemPublic, status_code=201)
+def create_custom_problem(
+    payload: CustomProblemCreateRequest, request: Request, db: DBSessionDep
+) -> ProblemPublic:
+    if not check_custom_problem_rate_limit(_client_ip(request)):
+        raise HTTPException(
+            status_code=429,
+            detail="Bạn vừa tạo nhiều đề bài tự chọn trong thời gian ngắn. Vui lòng chờ 1 phút rồi thử lại.",
+        )
+
+    student_code = _sanitize_student_code(payload.student_code)
+    statement = payload.statement.strip()
+    if len(statement) < 10:
+        raise HTTPException(
+            status_code=400,
+            detail="Nội dung đề bài quá ngắn. Hãy mô tả rõ yêu cầu đầu vào và đầu ra (ít nhất 10 ký tự).",
+        )
+
+    built = build_custom_problem(
+        statement=statement,
+        title=payload.title,
+        function_name=payload.function_name,
+        starter_code=payload.starter_code,
+        difficulty=payload.difficulty,
+        sample_tests=[t.model_dump() for t in payload.sample_tests],
+    )
+
+    problem = Problem(
+        slug=built.slug,
+        topic=built.topic,
+        title=built.title,
+        difficulty=built.difficulty,
+        description=built.description,
+        function_name=built.function_name,
+        starter_code=built.starter_code,
+        public_tests_json=json.dumps(built.public_tests, ensure_ascii=False),
+        hidden_tests_json=json.dumps(built.hidden_tests, ensure_ascii=False),
+        reference_solution=built.reference_solution,
+        common_errors_json=json.dumps(built.common_errors, ensure_ascii=False),
+        is_custom=True,
+        created_by=student_code,
+    )
+    db.add(problem)
+    db.commit()
+    db.refresh(problem)
+    return _to_problem_public(problem)
+
+
+@app.delete("/api/problems/custom/{slug}")
+def delete_custom_problem(
+    slug: str,
+    db: DBSessionDep,
+    student_code: str = Query(default="", max_length=40),
+) -> dict[str, object]:
+    problem = db.exec(select(Problem).where(Problem.slug == slug)).first()
+    if not problem or not problem.is_custom:
+        raise HTTPException(status_code=404, detail="Không tìm thấy đề bài tự đưa lên.")
+    if not student_code or student_code.strip() != (problem.created_by or ""):
+        raise HTTPException(
+            status_code=403,
+            detail="Chỉ sinh viên đã tạo đề bài này mới có quyền xóa.",
+        )
+
+    sessions = db.exec(
+        select(PracticeSession).where(PracticeSession.problem_id == problem.id)
+    ).all()
+    session_ids = [s.id for s in sessions]
+    if session_ids:
+        for attempt in db.exec(
+            select(SubmissionAttempt).where(SubmissionAttempt.session_id.in_(session_ids))  # type: ignore[attr-defined]
+        ).all():
+            db.delete(attempt)
+        for hint in db.exec(
+            select(HintLog).where(HintLog.session_id.in_(session_ids))  # type: ignore[attr-defined]
+        ).all():
+            db.delete(hint)
+        for s in sessions:
+            db.delete(s)
+    db.delete(problem)
+    db.commit()
+    return {"deleted": True, "slug": slug}
+
+
+@app.get("/api/problems/{slug}", response_model=ProblemPublic)
+def get_problem(slug: str, db: DBSessionDep) -> ProblemPublic:
+    problem = db.exec(select(Problem).where(Problem.slug == slug)).first()
+    if not problem:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
+    return _to_problem_public(problem)
 
 
 def _client_ip(request: Request) -> str:
@@ -150,7 +262,9 @@ def get_student_progress(
     student_code: str = PathParam(..., min_length=1, max_length=40),
 ) -> StudentProgressResponse:
     problems = db.exec(select(Problem)).all()
-    total_problems = len(problems)
+    standard_problems = [p for p in problems if not p.is_custom]
+    custom_owned = [p for p in problems if p.is_custom and p.created_by == student_code]
+    total_problems = len(standard_problems)
     solved_sessions = db.exec(
         select(PracticeSession).where(
             PracticeSession.student_code == student_code,
@@ -158,6 +272,7 @@ def get_student_progress(
         )
     ).all()
     problem_map = {p.id: p.slug for p in problems}
+    standard_slugs = {p.slug for p in standard_problems}
     solved_slugs = sorted(
         {problem_map[s.problem_id] for s in solved_sessions if s.problem_id in problem_map}
     )
@@ -168,12 +283,14 @@ def get_student_progress(
             if s.comprehension_passed and s.problem_id in problem_map
         }
     )
+    solved_standard_count = sum(1 for slug in solved_slugs if slug in standard_slugs)
     return StudentProgressResponse(
         student_code=student_code,
         solved_slugs=solved_slugs,
         verified_slugs=verified_slugs,
-        solved_count=len(solved_slugs),
+        solved_count=solved_standard_count,
         total_problems=total_problems,
+        custom_problems_count=len(custom_owned),
     )
 
 
@@ -503,6 +620,8 @@ def dashboard_summary(db: DBSessionDep) -> DashboardSummaryResponse:
                 slug=p.slug,
                 topic=p.topic,
                 title=p.title,
+                is_custom=p.is_custom,
+                created_by=p.created_by,
                 sessions_count=len(p_sessions),
                 solved_count=p_solved,
                 attempts_count=p_attempts,
@@ -598,6 +717,7 @@ def get_student_detail(
                 problem_slug=prob.slug,
                 topic=prob.topic,
                 title=prob.title,
+                is_custom=prob.is_custom,
                 solved=s.solved,
                 comprehension_passed=s.comprehension_passed,
                 attempts_count=attempts_by_session.get(s.id, 0),
