@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,6 +21,9 @@ from app.data.problems import COMPREHENSION_CHECKS
 from app.db import DBSessionDep, create_db_and_tables, seed_problems
 from app.models import (
     AttemptHistoryItem,
+    CodeSubmission,
+    CodeSubmissionDetail,
+    CodeSubmissionSummary,
     ComprehensionQuestionPublic,
     CustomProblemCreateRequest,
     DashboardSummaryResponse,
@@ -42,6 +46,8 @@ from app.models import (
     StudentProgressResponse,
     StudentStatsItem,
     SubmissionAttempt,
+    SubmitCodeRequest,
+    SubmitCodeResponse,
     TestResultItem,
     TraceStep,
     VerifyComprehensionRequest,
@@ -229,6 +235,10 @@ def delete_custom_problem(
     ).all()
     session_ids = [s.id for s in sessions]
     if session_ids:
+        for sub in db.exec(
+            select(CodeSubmission).where(CodeSubmission.session_id.in_(session_ids))  # type: ignore[attr-defined]
+        ).all():
+            db.delete(sub)
         for attempt in db.exec(
             select(SubmissionAttempt).where(SubmissionAttempt.session_id.in_(session_ids))  # type: ignore[attr-defined]
         ).all():
@@ -472,6 +482,162 @@ def run_code(payload: RunCodeRequest, request: Request, db: DBSessionDep) -> Run
     )
 
 
+def _safe_filename_part(text: str, fallback: str = "file") -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9_-]+", "_", (text or "").strip()).strip("_")
+    return cleaned[:40] or fallback
+
+
+def _to_submission_summary(sub: CodeSubmission, prob: Problem) -> CodeSubmissionSummary:
+    return CodeSubmissionSummary(
+        id=sub.id or 0,
+        session_id=sub.session_id,
+        student_code=sub.student_code,
+        problem_slug=prob.slug,
+        problem_title=prob.title,
+        topic=prob.topic,
+        is_custom=prob.is_custom,
+        filename=sub.filename,
+        passed=sub.passed,
+        passed_count=sub.passed_count,
+        total_count=sub.total_count,
+        hint_level_used=sub.hint_level_used,
+        paste_events_count=sub.paste_events_count,
+        note=sub.note,
+        line_count=max(1, len(sub.code.splitlines())),
+        submitted_at=sub.submitted_at,
+    )
+
+
+@app.post("/api/submissions/submit", response_model=SubmitCodeResponse, status_code=201)
+def submit_code_file(
+    payload: SubmitCodeRequest, request: Request, db: DBSessionDep
+) -> SubmitCodeResponse:
+    ps = db.get(PracticeSession, payload.session_id)
+    if not ps:
+        raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
+    if not check_code_run_rate_limit(ps.student_code, client_ip=_client_ip(request)):
+        raise HTTPException(
+            status_code=429,
+            detail="Bạn đang thao tác quá nhanh. Chờ vài giây rồi nộp lại.",
+        )
+    problem = db.get(Problem, ps.problem_id)
+    if not problem or problem.id is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
+
+    if not payload.code.strip():
+        raise HTTPException(status_code=400, detail="Không thể nộp file code trống.")
+
+    public_tests = json.loads(problem.public_tests_json or "[]")
+    hidden_tests = json.loads(problem.hidden_tests_json or "[]")
+    res = run_in_sandbox(
+        code=payload.code,
+        function_name=problem.function_name,
+        public_tests=public_tests,
+        hidden_tests=hidden_tests,
+    )
+
+    existing_count = len(
+        db.exec(
+            select(CodeSubmission).where(
+                CodeSubmission.student_code == ps.student_code,
+                CodeSubmission.problem_id == problem.id,
+            )
+        ).all()
+    )
+    version = existing_count + 1
+    filename = (
+        f"{_safe_filename_part(ps.student_code, 'sv')}_"
+        f"{_safe_filename_part(problem.slug, 'bai')}_v{version}.py"
+    )
+
+    pasted_chars = max(0, payload.pasted_chars)
+    if pasted_chars >= 40:
+        ps.paste_events_count += 1
+    if res.passed:
+        ps.solved = True
+    ps.updated_at = datetime.now(UTC)
+
+    submission = CodeSubmission(
+        session_id=ps.id,
+        student_code=ps.student_code,
+        problem_id=problem.id,
+        filename=filename,
+        code=payload.code,
+        passed=res.passed,
+        passed_count=res.passed_count,
+        total_count=res.total_count,
+        hint_level_used=ps.current_hint_level,
+        paste_events_count=ps.paste_events_count,
+        note=(payload.note or "").strip()[:300],
+    )
+    db.add(ps)
+    db.add(submission)
+    db.commit()
+    db.refresh(ps)
+    db.refresh(submission)
+
+    state = build_session_state(db, ps, problem)
+    return SubmitCodeResponse(
+        submission=_to_submission_summary(submission, problem),
+        session=state,
+        message=f"Đã lưu bài nộp {filename} cho giảng viên",
+    )
+
+
+@app.get("/api/dashboard/submissions", response_model=list[CodeSubmissionSummary])
+def list_submitted_code_files(
+    db: DBSessionDep,
+    student_code: str = Query(default="", max_length=40),
+    problem_slug: str = Query(default="", max_length=100),
+    limit: int = Query(default=100, ge=1, le=500),
+) -> list[CodeSubmissionSummary]:
+    problems = db.exec(select(Problem)).all()
+    prob_by_id = {p.id: p for p in problems if p.id is not None}
+
+    stmt = select(CodeSubmission).order_by(CodeSubmission.submitted_at.desc())  # type: ignore[union-attr]
+    if student_code.strip():
+        stmt = stmt.where(CodeSubmission.student_code == student_code.strip())
+    rows = db.exec(stmt.limit(limit)).all()
+
+    items: list[CodeSubmissionSummary] = []
+    slug_filter = problem_slug.strip()
+    for sub in rows:
+        prob = prob_by_id.get(sub.problem_id)
+        if not prob:
+            continue
+        if slug_filter and prob.slug != slug_filter:
+            continue
+        items.append(_to_submission_summary(sub, prob))
+    return items
+
+
+@app.get("/api/dashboard/submissions/{submission_id}", response_model=CodeSubmissionDetail)
+def get_submitted_code_detail(
+    submission_id: int, db: DBSessionDep
+) -> CodeSubmissionDetail:
+    sub = db.get(CodeSubmission, submission_id)
+    if not sub:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài nộp.")
+    prob = db.get(Problem, sub.problem_id)
+    if not prob:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài tập liên kết.")
+    base = _to_submission_summary(sub, prob)
+    return CodeSubmissionDetail(**base.model_dump(), code=sub.code)
+
+
+@app.get("/api/dashboard/submissions/{submission_id}/download")
+def download_submitted_code_file(submission_id: int, db: DBSessionDep) -> Response:
+    sub = db.get(CodeSubmission, submission_id)
+    if not sub:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài nộp.")
+    safe_name = _safe_filename_part(sub.filename.removesuffix(".py"), f"submission_{submission_id}") + ".py"
+    return Response(
+        content=sub.code.encode("utf-8"),
+        media_type="text/x-python; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+    )
+
+
 @app.post("/api/sessions/verify-comprehension", response_model=VerifyComprehensionResponse)
 def verify_comprehension(
     payload: VerifyComprehensionRequest, request: Request, db: DBSessionDep
@@ -590,6 +756,7 @@ def dashboard_summary(db: DBSessionDep) -> DashboardSummaryResponse:
     sessions = db.exec(select(PracticeSession)).all()
     attempts = db.exec(select(SubmissionAttempt)).all()
     hints = db.exec(select(HintLog)).all()
+    submissions_count = len(db.exec(select(CodeSubmission)).all())
 
     attempts_by_session: dict[str, int] = {}
     for a in attempts:
@@ -666,6 +833,7 @@ def dashboard_summary(db: DBSessionDep) -> DashboardSummaryResponse:
         solve_rate_pct=solve_rate,
         total_attempts=len(attempts),
         total_hints=len(hints),
+        total_submissions=submissions_count,
         avg_hint_latency_ms=avg_latency,
         injection_blocked_count=sum(1 for h in hints if h.prompt_injection_detected),
         output_filtered_count=sum(1 for h in hints if h.output_filtered),

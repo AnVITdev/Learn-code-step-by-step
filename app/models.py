@@ -76,6 +76,24 @@ class HintLog(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+class CodeSubmission(SQLModel, table=True):
+    """Saved Python code file submitted by a student for instructor reading/download."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    session_id: str = Field(foreign_key="practicesession.id", index=True)
+    student_code: str = Field(index=True)
+    problem_id: int = Field(foreign_key="problem.id", index=True)
+    filename: str
+    code: str
+    passed: bool = False
+    passed_count: int = 0
+    total_count: int = 0
+    hint_level_used: int = 0
+    paste_events_count: int = 0
+    note: str = ""
+    submitted_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 # --- Public API Schemas (Never expose hidden_tests or reference_solution!) ---
 
 
@@ -296,8 +314,45 @@ class DashboardSummaryResponse(BaseModel):
     solve_rate_pct: float
     total_attempts: int
     total_hints: int
+    total_submissions: int = 0
     avg_hint_latency_ms: float
     injection_blocked_count: int
     output_filtered_count: int
     problem_stats: list[ProblemStatsItem]
     student_stats: list[StudentStatsItem]
+
+
+class SubmitCodeRequest(BaseModel):
+    session_id: str = Field(..., min_length=1, max_length=64)
+    code: str = Field(..., min_length=1, max_length=25_000)
+    note: str = Field(default="", max_length=300)
+    pasted_chars: int = Field(default=0, ge=0)
+
+
+class CodeSubmissionSummary(BaseModel):
+    id: int
+    session_id: str
+    student_code: str
+    problem_slug: str
+    problem_title: str
+    topic: str
+    is_custom: bool = False
+    filename: str
+    passed: bool
+    passed_count: int
+    total_count: int
+    hint_level_used: int
+    paste_events_count: int
+    note: str = ""
+    line_count: int
+    submitted_at: datetime
+
+
+class CodeSubmissionDetail(CodeSubmissionSummary):
+    code: str
+
+
+class SubmitCodeResponse(BaseModel):
+    submission: CodeSubmissionSummary
+    session: SessionStateResponse
+    message: str
