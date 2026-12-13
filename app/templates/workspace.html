@@ -383,9 +383,8 @@
       margin: 0 auto;
       align-items: start;
     }
-    .workspace > .panel {
-      min-width: 0;
-    }
+    .workspace > .panel { min-width: 0; }
+
     .pane-resizer {
       width: 12px;
       align-self: stretch;
@@ -417,9 +416,7 @@
         gap: 16px;
         padding: 16px;
       }
-      .pane-resizer {
-        display: none;
-      }
+      .pane-resizer { display: none; }
     }
 
     /* Calm Hairline Panels (elevation declared once: border only) */
@@ -598,8 +595,8 @@
       height: 300px;
     }
     .line-nums {
-      flex: 0 0 44px;
-      min-width: 44px;
+      flex: 0 0 46px;
+      min-width: 46px;
       padding: 12px 6px;
       background: var(--code-gutter);
       color: #6b7280;
@@ -611,6 +608,7 @@
       overflow: hidden;
       height: 100%;
       z-index: 3;
+      font-variant-numeric: tabular-nums;
     }
     .line-num-row { display: block; padding: 0 4px; border-radius: 3px; }
     .line-num-active { background: rgba(255, 255, 255, 0.09); color: #f3f4f6; }
@@ -1310,12 +1308,11 @@
           </div>
         </div>
         <div class="editor-wrap">
-          <div id="lineNums" class="line-nums">1</div>
+          <div id="lineNums" class="line-nums" aria-hidden="true">1</div>
           <div class="code-surface">
             <pre id="codeHighlight" aria-hidden="true"><code></code></pre>
-            <textarea id="codeEditor" spellcheck="false"></textarea>
+            <textarea id="codeEditor" aria-label="Trình soạn thảo mã Python" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
           </div>
-        </div>
         </div>
       </div>
 
@@ -1355,14 +1352,6 @@
         <div class="muted">Bấm Chạy kiểm thử để kiểm tra cú pháp, đối chiếu test case và xem dấu vết biến theo từng dòng.</div>
       </div>
     </section>
-    <div
-      id="paneResizer"
-      class="pane-resizer"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label="Điều chỉnh độ rộng 2 khung"
-      title="Kéo để đổi độ rộng (nhấp đúp để đặt lại mặc định)"
-    ></div>
 
     <div
       id="paneResizer"
@@ -1705,14 +1694,20 @@
     });
     codeEditor.addEventListener("scroll", () => {
       lineNums.scrollTop = codeEditor.scrollTop;
+      if (codeHighlightEl) {
+        codeHighlightEl.scrollTop = codeEditor.scrollTop;
+        codeHighlightEl.scrollLeft = codeEditor.scrollLeft;
+      }
+    });
+    codeEditor.addEventListener("click", updateCursorPosition);
+    codeEditor.addEventListener("keyup", () => {
+      updateCursorPosition();
       syncSyntaxHighlight();
     });
-    codeEditor.addEventListener("click", syncEditorView);
-    codeEditor.addEventListener("keyup", syncEditorView);
     codeEditor.addEventListener("input", () => {
       highlightedErrorLine = null;
       highlightedTraceLine = null;
-      syncEditorView;
+      syncEditorView();
     });
     codeEditor.addEventListener("keydown", (e) => {
       if (e.key === "Tab" && e.shiftKey) {
@@ -2802,259 +2797,6 @@
     })();
 
     loadProblemList();
-    (function initWorkspaceResizer() {
-      const workspaceEl = document.querySelector(".workspace");
-      const resizerEl = document.getElementById("paneResizer");
-      if (!workspaceEl || !resizerEl) return;
-
-      const STORAGE_KEY = "stepwise_workspace_left_ratio";
-      const DEFAULT_RATIO = 1.28 / (1.28 + 0.92);
-      const TOTAL_FR = 2.2;
-      const MIN_RATIO = 0.32;
-      const MAX_RATIO = 0.75;
-
-      function applyRatio(ratio) {
-        const clamped = Math.max(MIN_RATIO, Math.min(MAX_RATIO, ratio));
-        const leftFr = (clamped * TOTAL_FR).toFixed(3);
-        const rightFr = ((1 - clamped) * TOTAL_FR).toFixed(3);
-        workspaceEl.style.setProperty("--left-pane-fr", `${leftFr}fr`);
-        workspaceEl.style.setProperty("--right-pane-fr", `${rightFr}fr`);
-        return clamped;
-      }
-
-      const saved = parseFloat(localStorage.getItem(STORAGE_KEY));
-      applyRatio(!Number.isNaN(saved) ? saved : DEFAULT_RATIO);
-
-      let dragging = false;
-      let activeRatio = !Number.isNaN(saved) ? saved : DEFAULT_RATIO;
-
-      function updateFromClientX(clientX) {
-        const rect = workspaceEl.getBoundingClientRect();
-        if (rect.width <= 0) return;
-        activeRatio = applyRatio((clientX - rect.left) / rect.width);
-      }
-
-      resizerEl.addEventListener("pointerdown", (e) => {
-        if (window.matchMedia("(max-width: 980px)").matches) return;
-        dragging = true;
-        resizerEl.setPointerCapture(e.pointerId);
-        resizerEl.classList.add("dragging");
-        document.body.style.cursor = "col-resize";
-        document.body.style.userSelect = "none";
-      });
-
-      resizerEl.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        updateFromClientX(e.clientX);
-      });
-
-      function stopDrag(e) {
-        if (!dragging) return;
-        dragging = false;
-        if (e && resizerEl.hasPointerCapture(e.pointerId)) {
-          resizerEl.releasePointerCapture(e.pointerId);
-        }
-        resizerEl.classList.remove("dragging");
-        document.body.style.cursor = "";
-        document.body.style.userSelect = "";
-        localStorage.setItem(STORAGE_KEY, activeRatio.toFixed(4));
-      }
-
-      resizerEl.addEventListener("pointerup", stopDrag);
-      resizerEl.addEventListener("pointercancel", stopDrag);
-      resizerEl.addEventListener("dblclick", () => {
-        activeRatio = applyRatio(DEFAULT_RATIO);
-        localStorage.setItem(STORAGE_KEY, activeRatio.toFixed(4));
-        showToast("Đã đặt lại tỷ lệ 2 khung mặc định");
-      });
-    })();
-    const codeHighlightEl = document.getElementById("codeHighlight");
-    const codeHighlightCodeEl = codeHighlightEl ? codeHighlightEl.querySelector("code") : null;
-
-    const PY_KEYWORDS = new Set([
-      "False", "None", "True", "and", "as", "assert", "async", "await",
-      "break", "class", "continue", "def", "del", "elif", "else", "except",
-      "finally", "for", "from", "global", "if", "import", "in", "is",
-      "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try",
-      "while", "with", "yield"
-    ]);
-    const PY_BUILTINS = new Set([
-      "abs", "all", "any", "bool", "dict", "enumerate", "filter", "float",
-      "int", "isinstance", "len", "list", "map", "max", "min", "pow",
-      "print", "range", "reversed", "round", "set", "sorted", "str", "sum",
-      "tuple", "type", "zip"
-    ]);
-
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-    }
-
-    function highlightPythonCode(source) {
-      const tokenRegex = /("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[^\n]*|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
-      let out = "";
-      let lastIndex = 0;
-      let prevWasDef = false;
-      let match;
-
-      while ((match = tokenRegex.exec(source)) !== null) {
-        if (match.index > lastIndex) {
-          out += escapeHtml(source.slice(lastIndex, match.index));
-        }
-        const tok = match[0];
-        const escaped = escapeHtml(tok);
-
-        if (tok.startsWith("#")) {
-          out += `<span class="tok-cmt">${escaped}</span>`;
-          prevWasDef = false;
-        } else if (
-          tok.startsWith('"""') || tok.startsWith("'''") ||
-          tok.startsWith('"') || tok.startsWith("'")
-        ) {
-          out += `<span class="tok-str">${escaped}</span>`;
-          prevWasDef = false;
-        } else if (/^\d/.test(tok)) {
-          out += `<span class="tok-num">${escaped}</span>`;
-          prevWasDef = false;
-        } else if (prevWasDef) {
-          out += `<span class="tok-fn">${escaped}</span>`;
-          prevWasDef = false;
-        } else if (PY_KEYWORDS.has(tok)) {
-          out += `<span class="tok-kw">${escaped}</span>`;
-          prevWasDef = (tok === "def");
-        } else if (PY_BUILTINS.has(tok)) {
-          out += `<span class="tok-builtin">${escaped}</span>`;
-          prevWasDef = false;
-        } else {
-          out += escaped;
-          prevWasDef = false;
-        }
-
-        lastIndex = tokenRegex.lastIndex;
-      }
-
-      if (lastIndex < source.length) {
-        out += escapeHtml(source.slice(lastIndex));
-      }
-      return out;
-    }
-
-    function syncSyntaxHighlight() {
-      if (!codeHighlightCodeEl) return;
-      codeHighlightCodeEl.innerHTML = highlightPythonCode(codeEditor.value);
-      if (codeHighlightEl) {
-        codeHighlightEl.scrollTop = codeEditor.scrollTop;
-        codeHighlightEl.scrollLeft = codeEditor.scrollLeft;
-      }
-    }
-
-    function syncEditorView() {
-      updateCursorPosition();
-      syncSyntaxHighlight();
-      lineNums.scrollTop = codeEditor.scrollTop;
-      if (codeHighlightEl) {
-        codeHighlightEl.scrollTop = codeEditor.scrollTop;
-        codeHighlightEl.scrollLeft = codeEditor.scrollLeft;
-      }
-    }
-
-    codeEditor.addEventListener("scroll", () => {
-      lineNums.scrollTop = codeEditor.scrollTop;
-      if (codeHighlightEl) {
-        codeHighlightEl.scrollTop = codeEditor.scrollTop;
-        codeHighlightEl.scrollLeft = codeEditor.scrollLeft;
-      }
-    });
-    codeEditor.addEventListener("click", updateCursorPosition);
-    codeEditor.addEventListener("keyup", () => {
-      updateCursorPosition();
-      syncSyntaxHighlight();
-    });
-    codeEditor.addEventListener("input", () => {
-      highlightedErrorLine = null;
-      highlightedTraceLine = null;
-      syncEditorView();
-    });
-    codeEditor.addEventListener("keydown", (e) => {
-      if (e.key === "Tab" && e.shiftKey) {
-        e.preventDefault();
-        const start = codeEditor.selectionStart;
-        const end = codeEditor.selectionEnd;
-        const val = codeEditor.value;
-        const lineStart = val.lastIndexOf("\n", start - 1) + 1;
-        const lineEndRaw = val.indexOf("\n", end);
-        const lineEnd = lineEndRaw === -1 ? val.length : lineEndRaw;
-        const block = val.slice(lineStart, lineEnd);
-        const lines = block.split("\n");
-        let removedFirst = 0;
-        let removedTotal = 0;
-        const updated = lines.map((ln, idx) => {
-          const m = ln.match(/^ {1,4}|\t/);
-          if (!m) return ln;
-          const cut = m[0].length;
-          if (idx === 0) removedFirst = cut;
-          removedTotal += cut;
-          return ln.slice(cut);
-        });
-        codeEditor.value = val.slice(0, lineStart) + updated.join("\n") + val.slice(lineEnd);
-        codeEditor.selectionStart = Math.max(lineStart, start - removedFirst);
-        codeEditor.selectionEnd = Math.max(lineStart, end - removedTotal);
-        syncEditorView();
-      } else if (e.key === "Tab") {
-        e.preventDefault();
-        const start = codeEditor.selectionStart;
-        const end = codeEditor.selectionEnd;
-        codeEditor.value = codeEditor.value.slice(0, start) + "    " + codeEditor.value.slice(end);
-        codeEditor.selectionStart = codeEditor.selectionEnd = start + 4;
-        syncEditorView();
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "/") {
-        e.preventDefault();
-        const start = codeEditor.selectionStart;
-        const end = codeEditor.selectionEnd;
-        const val = codeEditor.value;
-        const lineStart = val.lastIndexOf("\n", start - 1) + 1;
-        const lineEndRaw = val.indexOf("\n", end);
-        const lineEnd = lineEndRaw === -1 ? val.length : lineEndRaw;
-        const lines = val.slice(lineStart, lineEnd).split("\n");
-        const allCommented = lines.every((ln) => ln.trim() === "" || ln.trimStart().startsWith("# "));
-        const updated = lines.map((ln) => {
-          if (ln.trim() === "") return ln;
-          if (allCommented) return ln.replace(/^(\s*)# /, "$1");
-          return ln.replace(/^(\s*)/, "$1# ");
-        });
-        const joined = updated.join("\n");
-        codeEditor.value = val.slice(0, lineStart) + joined + val.slice(lineEnd);
-        codeEditor.selectionStart = lineStart;
-        codeEditor.selectionEnd = lineStart + joined.length;
-        syncEditorView();
-      } else if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
-        const start = codeEditor.selectionStart;
-        const end = codeEditor.selectionEnd;
-        if (start === end) {
-          const before = codeEditor.value.slice(0, start);
-          const lineStart = before.lastIndexOf("\n") + 1;
-          const currentLine = before.slice(lineStart);
-          if (currentLine.trim().length > 0) {
-            const indentMatch = currentLine.match(/^\s*/);
-            let indent = indentMatch ? indentMatch[0] : "";
-            if (currentLine.trimEnd().endsWith(":")) {
-              indent += "    ";
-            }
-            if (indent.length > 0) {
-              e.preventDefault();
-              codeEditor.value = before + "\n" + indent + codeEditor.value.slice(end);
-              codeEditor.selectionStart = codeEditor.selectionEnd = start + 1 + indent.length;
-              syncEditorView();
-            }
-          }
-        }
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        e.preventDefault();
-        runCode();
-      }
-    });
   </script>
 </body>
 </html>
