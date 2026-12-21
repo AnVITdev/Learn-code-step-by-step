@@ -20,6 +20,7 @@ from app.models import HintLog, Problem, SubmissionAttempt
 from app.tutor.guardrail import detect_prompt_injection, validate_and_sanitize_hint
 from app.tutor.llm_router import build_deterministic_hint
 from app.tutor.state_machine import reset_rate_limiters
+from tests.classroom import TEACHER, as_student
 
 
 @pytest.fixture()
@@ -47,6 +48,7 @@ def client(test_db_engine):
 
     app.dependency_overrides[get_session] = override_get_session
     with TestClient(app) as c:
+        c.auth = TEACHER
         yield c
     app.dependency_overrides.clear()
 
@@ -146,6 +148,7 @@ def test_cooldown_gate_blocks_fast_level3_unlock_and_allows_after_wait(
     get_settings.cache_clear()
 
     detail = client.get("/api/problems/loop-sum-even").json()
+    as_student(client, "sv_cool")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_cool", "problem_slug": "loop-sum-even"},
@@ -192,6 +195,7 @@ def test_code_run_rate_limit_returns_429(client: TestClient, monkeypatch):
     get_settings.cache_clear()
 
     detail = client.get("/api/problems/var-celsius-to-f").json()
+    as_student(client, "sv_rl")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_rl", "problem_slug": "var-celsius-to-f"},
@@ -206,6 +210,7 @@ def test_code_run_rate_limit_returns_429(client: TestClient, monkeypatch):
 
 
 def test_verify_comprehension_requires_solved_and_valid_index(client: TestClient):
+    as_student(client, "sv_comp")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_comp", "problem_slug": "var-celsius-to-f"},
@@ -251,6 +256,7 @@ def test_security_headers_health_and_csv_export_sanitization(client: TestClient)
 
     # Attempt CSV formula injection via student_code
     dangerous_code = "=CMD|'/C calc'!A0"
+    as_student(client, dangerous_code)
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": dangerous_code, "problem_slug": "var-celsius-to-f"},

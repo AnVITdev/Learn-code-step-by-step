@@ -7,13 +7,17 @@ import re
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi import Path as PathParam
 from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
+from app.access import access, check_owner, teacher
 from app.checker.ast_guard import normalized_code_hash
 from app.checker.sandbox import run_in_sandbox
 from app.config import get_settings
@@ -85,6 +89,7 @@ app = FastAPI(
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "private, no-store")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -94,7 +99,7 @@ async def add_security_headers(request: Request, call_next):
 
 @app.get("/health")
 def health(db: DBSessionDep) -> dict[str, object]:
-    problems_count = len(db.exec(select(Problem)).all())
+    problems_count = db.exec(select(func.count()).select_from(Problem)).one()
     settings = get_settings()
     return {
         "status": "ok",
@@ -108,14 +113,9 @@ def workspace_page(request: Request):
     return templates.TemplateResponse(request=request, name="workspace.html")
 
 
-@app.get("/dashboard", response_class=HTMLResponse)
+@teacher.get("/dashboard", response_class=HTMLResponse)
 def dashboard_page(request: Request):
     return templates.TemplateResponse(request=request, name="dashboard.html")
-
-
-def _sanitize_student_code(raw: str | None) -> str:
-    cleaned = "".join(ch for ch in (raw or "") if ch.isprintable() and ch not in "\r\n\t")
-    return cleaned.strip()[:40] or "sv01"
 
 
 def _to_problem_public(problem: Problem) -> ProblemPublic:
@@ -139,20 +139,21 @@ def _to_problem_public(problem: Problem) -> ProblemPublic:
 
 @app.get("/api/problems", response_model=list[ProblemSummary])
 def list_problems(
+    request: Request,
     db: DBSessionDep,
     student_code: str = Query(default="", max_length=40),
     include_custom: bool = Query(default=False),
 ) -> list[ProblemSummary]:
-    all_rows = db.exec(select(Problem).order_by(Problem.id)).all()
-    clean_sc = student_code.strip()
+    stmt = select(Problem).order_by(Problem.id)
     if include_custom:
-        problems = all_rows
-    elif clean_sc:
-        problems = [
-            p for p in all_rows if (not p.is_custom) or (p.created_by == clean_sc)
-        ]
+        raise HTTPException(403, "Dùng dashboard để xem toàn bộ bài tập.")
+    if student_code:
+        check_owner(request, student_code)
+        stmt = stmt.where((Problem.is_custom == False) | (Problem.created_by == student_code))
     else:
-        problems = [p for p in all_rows if not p.is_custom]
+        stmt = stmt.where(Problem.is_custom == False)
+    problems = db.exec(stmt).all()
+
     return [
         ProblemSummary(
             id=p.id or 0,
@@ -177,7 +178,8 @@ def create_custom_problem(
             detail="Bạn vừa tạo nhiều đề bài tự chọn trong thời gian ngắn. Vui lòng chờ 1 phút rồi thử lại.",
         )
 
-    student_code = _sanitize_student_code(payload.student_code)
+    student_code = payload.student_code
+    check_owner(request, student_code)
     statement = payload.statement.strip()
     if len(statement) < 10:
         raise HTTPException(
@@ -217,6 +219,7 @@ def create_custom_problem(
 
 @app.delete("/api/problems/custom/{slug}")
 def delete_custom_problem(
+    request: Request,
     slug: str,
     db: DBSessionDep,
     student_code: str = Query(default="", max_length=40),
@@ -224,6 +227,7 @@ def delete_custom_problem(
     problem = db.exec(select(Problem).where(Problem.slug == slug)).first()
     if not problem or not problem.is_custom:
         raise HTTPException(status_code=404, detail="Không tìm thấy đề bài tự đưa lên.")
+    check_owner(request, student_code)
     if not student_code or student_code.strip() != (problem.created_by or ""):
         raise HTTPException(
             status_code=403,
@@ -255,10 +259,12 @@ def delete_custom_problem(
 
 
 @app.get("/api/problems/{slug}", response_model=ProblemPublic)
-def get_problem(slug: str, db: DBSessionDep) -> ProblemPublic:
+def get_problem(slug: str, request: Request, db: DBSessionDep) -> ProblemPublic:
     problem = db.exec(select(Problem).where(Problem.slug == slug)).first()
     if not problem:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
+    if problem.is_custom:
+        check_owner(request, problem.created_by or "")
     return _to_problem_public(problem)
 
 
@@ -268,10 +274,14 @@ def _client_ip(request: Request) -> str:
 
 @app.get("/api/students/{student_code}/progress", response_model=StudentProgressResponse)
 def get_student_progress(
+    request: Request,
     db: DBSessionDep,
     student_code: str = PathParam(..., min_length=1, max_length=40),
 ) -> StudentProgressResponse:
-    problems = db.exec(select(Problem)).all()
+    check_owner(request, student_code)
+    problems = db.exec(select(Problem).where(
+        (Problem.is_custom == False) | (Problem.created_by == student_code)
+    )).all()
     standard_problems = [p for p in problems if not p.is_custom]
     custom_owned = [p for p in problems if p.is_custom and p.created_by == student_code]
     total_problems = len(standard_problems)
@@ -308,12 +318,15 @@ def get_student_progress(
 def start_session(
     payload: StartSessionRequest, request: Request, db: DBSessionDep
 ) -> SessionStateResponse:
-    cleaned = "".join(ch for ch in (payload.student_code or "") if ch.isprintable() and ch not in "\r\n\t")
-    student_code = cleaned.strip()[:40] or "sv01"
+    student_code = payload.student_code
+    check_owner(request, student_code)
+
     problem = db.exec(select(Problem).where(Problem.slug == payload.problem_slug)).first()
     if not problem or problem.id is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
 
+    if problem.is_custom:
+        check_owner(request, problem.created_by or "")
     ps = db.exec(
         select(PracticeSession)
         .where(
@@ -329,16 +342,25 @@ def start_session(
                 status_code=429,
                 detail="Bạn đã tạo quá nhiều phiên mới trong thời gian ngắn. Vui lòng chờ 1 phút.",
             )
-        ps = PracticeSession(student_code=student_code, problem_id=problem.id)
+        # Concurrent starts for the same pair converge without rewriting legacy IDs.
+        sid = str(uuid5(NAMESPACE_URL, f"stepwise/{problem.id}/{student_code}"))
+        ps = PracticeSession(id=sid, student_code=student_code, problem_id=problem.id)
         db.add(ps)
-        db.commit()
-        db.refresh(ps)
+        try:
+            db.commit()
+            db.refresh(ps)
+        except IntegrityError:
+            db.rollback()
+            ps = db.get(PracticeSession, sid)
+            if not ps or ps.student_code != student_code or ps.problem_id != problem.id:
+                raise
 
     return build_session_state(db, ps, problem)
 
 
 @app.get("/api/sessions/{session_id}/hints", response_model=list[HintLogItem])
 def get_session_hints(
+    request: Request,
     session_id: str,
     db: DBSessionDep,
     student_code: str = Query(default="", max_length=40),
@@ -346,6 +368,7 @@ def get_session_hints(
     ps = db.get(PracticeSession, session_id)
     if not ps:
         raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
+    check_owner(request, ps.student_code)
     if not student_code or student_code.strip() != ps.student_code:
         raise HTTPException(
             status_code=403,
@@ -374,6 +397,7 @@ def get_session_hints(
 
 @app.get("/api/sessions/{session_id}/attempts", response_model=list[AttemptHistoryItem])
 def get_session_attempts(
+    request: Request,
     session_id: str,
     db: DBSessionDep,
     student_code: str = Query(default="", max_length=40),
@@ -381,6 +405,7 @@ def get_session_attempts(
     ps = db.get(PracticeSession, session_id)
     if not ps:
         raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
+    check_owner(request, ps.student_code)
     if not student_code or student_code.strip() != ps.student_code:
         raise HTTPException(
             status_code=403,
@@ -412,6 +437,7 @@ def run_code(payload: RunCodeRequest, request: Request, db: DBSessionDep) -> Run
     ps = db.get(PracticeSession, payload.session_id)
     if not ps:
         raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
+    check_owner(request, ps.student_code)
     if not check_code_run_rate_limit(ps.student_code, client_ip=_client_ip(request)):
         raise HTTPException(
             status_code=429,
@@ -515,6 +541,9 @@ def submit_code_file(
     ps = db.get(PracticeSession, payload.session_id)
     if not ps:
         raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
+    check_owner(request, ps.student_code)
+    if ps.student_code.startswith("guest-"):
+        raise HTTPException(403, "Hãy đăng nhập bằng mã sinh viên để nộp bài.")
     if not check_code_run_rate_limit(ps.student_code, client_ip=_client_ip(request)):
         raise HTTPException(
             status_code=429,
@@ -536,14 +565,18 @@ def submit_code_file(
         hidden_tests=hidden_tests,
     )
 
-    existing_count = len(
-        db.exec(
-            select(CodeSubmission).where(
-                CodeSubmission.student_code == ps.student_code,
-                CodeSubmission.problem_id == problem.id,
-            )
-        ).all()
-    )
+    # Acquire the session write lock only after sandbox work, before numbering files.
+    ps.updated_at = datetime.now(UTC)
+    db.add(ps)
+    db.flush()
+    db.refresh(ps)
+    existing_count = db.exec(
+        select(func.count()).select_from(CodeSubmission).where(
+            CodeSubmission.student_code == ps.student_code,
+            CodeSubmission.problem_id == problem.id,
+        )
+    ).one()
+
     version = existing_count + 1
     filename = (
         f"{_safe_filename_part(ps.student_code, 'sv')}_"
@@ -555,7 +588,6 @@ def submit_code_file(
         ps.paste_events_count += 1
     if res.passed:
         ps.solved = True
-    ps.updated_at = datetime.now(UTC)
 
     submission = CodeSubmission(
         session_id=ps.id,
@@ -584,34 +616,24 @@ def submit_code_file(
     )
 
 
-@app.get("/api/dashboard/submissions", response_model=list[CodeSubmissionSummary])
+@teacher.get("/api/dashboard/submissions", response_model=list[CodeSubmissionSummary])
 def list_submitted_code_files(
     db: DBSessionDep,
     student_code: str = Query(default="", max_length=40),
     problem_slug: str = Query(default="", max_length=100),
     limit: int = Query(default=100, ge=1, le=500),
 ) -> list[CodeSubmissionSummary]:
-    problems = db.exec(select(Problem)).all()
-    prob_by_id = {p.id: p for p in problems if p.id is not None}
-
-    stmt = select(CodeSubmission).order_by(CodeSubmission.submitted_at.desc())  # type: ignore[union-attr]
+    stmt = select(CodeSubmission, Problem).join(Problem).order_by(
+        CodeSubmission.submitted_at.desc(), CodeSubmission.id.desc()
+    )
     if student_code.strip():
         stmt = stmt.where(CodeSubmission.student_code == student_code.strip())
-    rows = db.exec(stmt.limit(limit)).all()
-
-    items: list[CodeSubmissionSummary] = []
-    slug_filter = problem_slug.strip()
-    for sub in rows:
-        prob = prob_by_id.get(sub.problem_id)
-        if not prob:
-            continue
-        if slug_filter and prob.slug != slug_filter:
-            continue
-        items.append(_to_submission_summary(sub, prob))
-    return items
+    if problem_slug.strip():
+        stmt = stmt.where(Problem.slug == problem_slug.strip())
+    return [_to_submission_summary(sub, prob) for sub, prob in db.exec(stmt.limit(limit))]
 
 
-@app.get("/api/dashboard/submissions/{submission_id}", response_model=CodeSubmissionDetail)
+@teacher.get("/api/dashboard/submissions/{submission_id}", response_model=CodeSubmissionDetail)
 def get_submitted_code_detail(
     submission_id: int, db: DBSessionDep
 ) -> CodeSubmissionDetail:
@@ -625,7 +647,16 @@ def get_submitted_code_detail(
     return CodeSubmissionDetail(**base.model_dump(), code=sub.code)
 
 
-@app.get("/api/dashboard/submissions/{submission_id}/download")
+@app.get("/api/submissions/{submission_id}/download")
+def download_own_file(submission_id: int, request: Request, db: DBSessionDep) -> Response:
+    sub = db.get(CodeSubmission, submission_id)
+    if not sub:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài nộp.")
+    check_owner(request, sub.student_code)
+    return download_submitted_code_file(submission_id, db)
+
+
+@teacher.get("/api/dashboard/submissions/{submission_id}/download")
 def download_submitted_code_file(submission_id: int, db: DBSessionDep) -> Response:
     sub = db.get(CodeSubmission, submission_id)
     if not sub:
@@ -645,6 +676,7 @@ def verify_comprehension(
     ps = db.get(PracticeSession, payload.session_id)
     if not ps:
         raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
+    check_owner(request, ps.student_code)
     if not ps.solved:
         raise HTTPException(
             status_code=400,
@@ -736,6 +768,7 @@ def request_hint(
     ps = db.get(PracticeSession, payload.session_id)
     if not ps:
         raise HTTPException(status_code=404, detail="Phiên thực hành không tồn tại.")
+    check_owner(request, ps.student_code)
     problem = db.get(Problem, ps.problem_id)
     if not problem:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
@@ -750,22 +783,42 @@ def request_hint(
     )
 
 
-@app.get("/api/dashboard/summary", response_model=DashboardSummaryResponse)
+def _activity_counts(db: DBSessionDep, student_code: str | None = None):
+    # Count in SQL so dashboard refreshes never materialize submitted code or prompts.
+    students = PracticeSession.student_code.not_like("guest-%")
+    if student_code is not None:
+        students = PracticeSession.student_code == student_code
+    attempts = db.exec(
+        select(SubmissionAttempt.session_id, func.count())
+        .join(PracticeSession).where(students).group_by(SubmissionAttempt.session_id)
+    ).all()
+    injections = db.exec(
+        select(HintLog.session_id, func.count()).join(PracticeSession)
+        .where(students, HintLog.prompt_injection_detected == True)
+        .group_by(HintLog.session_id)
+    ).all()
+    return dict(attempts), dict(injections)
+
+
+@teacher.get("/api/dashboard/summary", response_model=DashboardSummaryResponse)
 def dashboard_summary(db: DBSessionDep) -> DashboardSummaryResponse:
-    problems = db.exec(select(Problem).order_by(Problem.id)).all()
-    sessions = db.exec(select(PracticeSession)).all()
-    attempts = db.exec(select(SubmissionAttempt)).all()
-    hints = db.exec(select(HintLog)).all()
-    submissions_count = len(db.exec(select(CodeSubmission)).all())
-
-    attempts_by_session: dict[str, int] = {}
-    for a in attempts:
-        attempts_by_session[a.session_id] = attempts_by_session.get(a.session_id, 0) + 1
-
-    injections_by_session: dict[str, int] = {}
-    for h in hints:
-        if h.prompt_injection_detected:
-            injections_by_session[h.session_id] = injections_by_session.get(h.session_id, 0) + 1
+    students = PracticeSession.student_code.not_like("guest-%")
+    problems = db.exec(
+        select(Problem).where(
+            (Problem.created_by == None) | Problem.created_by.not_like("guest-%")
+        ).order_by(Problem.id)
+    ).all()
+    sessions = db.exec(select(PracticeSession).where(students)).all()
+    submissions_count = db.exec(select(func.count()).select_from(CodeSubmission)).one()
+    attempts_by_session, injections_by_session = _activity_counts(db)
+    hint_count, mean_latency = db.exec(
+        select(func.count(HintLog.id), func.avg(HintLog.latency_ms))
+        .select_from(HintLog).join(PracticeSession).where(students)
+    ).one()
+    filtered_count = db.exec(
+        select(func.count()).select_from(HintLog).join(PracticeSession)
+        .where(students, HintLog.output_filtered == True)
+    ).one()
 
     sessions_by_problem: dict[int, list[PracticeSession]] = {}
     for s in sessions:
@@ -822,64 +875,37 @@ def dashboard_summary(db: DBSessionDep) -> DashboardSummaryResponse:
     total_sessions = len(sessions)
     solved_sessions = sum(1 for s in sessions if s.solved)
     solve_rate = round((solved_sessions / total_sessions) * 100.0, 1) if total_sessions else 0.0
-    avg_latency = (
-        round(sum(h.latency_ms for h in hints) / len(hints), 1) if hints else 0.0
-    )
+    avg_latency = round(float(mean_latency or 0), 1)
 
     return DashboardSummaryResponse(
         total_problems=len(problems),
         total_sessions=total_sessions,
         solved_sessions=solved_sessions,
         solve_rate_pct=solve_rate,
-        total_attempts=len(attempts),
-        total_hints=len(hints),
+        total_attempts=sum(attempts_by_session.values()),
+        total_hints=hint_count,
         total_submissions=submissions_count,
         avg_hint_latency_ms=avg_latency,
-        injection_blocked_count=sum(1 for h in hints if h.prompt_injection_detected),
-        output_filtered_count=sum(1 for h in hints if h.output_filtered),
+        injection_blocked_count=sum(injections_by_session.values()),
+        output_filtered_count=filtered_count,
         problem_stats=problem_stats,
         student_stats=student_stats,
     )
 
 
-@app.get("/api/dashboard/students/{student_code}", response_model=StudentDetailResponse)
+@teacher.get("/api/dashboard/students/{student_code}", response_model=StudentDetailResponse)
 def get_student_detail(
     db: DBSessionDep,
     student_code: str = PathParam(..., min_length=1, max_length=40),
 ) -> StudentDetailResponse:
-    problems = db.exec(select(Problem)).all()
-    problem_map = {p.id: p for p in problems if p.id is not None}
-
-    sessions = db.exec(
-        select(PracticeSession)
+    rows = db.exec(
+        select(PracticeSession, Problem).join(Problem)
         .where(PracticeSession.student_code == student_code)
-        .order_by(PracticeSession.updated_at.desc())  # type: ignore[union-attr]
+        .order_by(PracticeSession.updated_at.desc())
     ).all()
-    session_ids = [s.id for s in sessions]
-
-    attempts_by_session: dict[str, int] = {}
-    injections_by_session: dict[str, int] = {}
-    if session_ids:
-        attempts = db.exec(
-            select(SubmissionAttempt).where(SubmissionAttempt.session_id.in_(session_ids))  # type: ignore[attr-defined]
-        ).all()
-        for a in attempts:
-            attempts_by_session[a.session_id] = attempts_by_session.get(a.session_id, 0) + 1
-
-        hints = db.exec(
-            select(HintLog).where(
-                HintLog.session_id.in_(session_ids),  # type: ignore[attr-defined]
-                HintLog.prompt_injection_detected == True,
-            )
-        ).all()
-        for h in hints:
-            injections_by_session[h.session_id] = injections_by_session.get(h.session_id, 0) + 1
-
+    attempts_by_session, injections_by_session = _activity_counts(db, student_code)
     detail_items: list[StudentProblemDetailItem] = []
-    for s in sessions:
-        prob = problem_map.get(s.problem_id)
-        if not prob:
-            continue
+    for s, prob in rows:
         detail_items.append(
             StudentProblemDetailItem(
                 problem_slug=prob.slug,
@@ -916,7 +942,7 @@ def _csv_safe(value: object) -> str:
     return text
 
 
-@app.get("/api/dashboard/export.csv")
+@teacher.get("/api/dashboard/export.csv")
 def export_dashboard_csv(db: DBSessionDep) -> Response:
     summary = dashboard_summary(db)
     buf = io.StringIO()
@@ -954,3 +980,7 @@ def export_dashboard_csv(db: DBSessionDep) -> Response:
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="stepwise_analytics.csv"'},
     )
+
+
+app.include_router(access)
+app.include_router(teacher)

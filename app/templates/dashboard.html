@@ -891,6 +891,12 @@
           </svg>
           <span class="nav-label">Trang thực hành</span>
         </a>
+        <button type="button" class="nav-item" id="issueKey" title="Cấp mã sinh viên">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 13a6 6 0 1 0-3-3L3 18v3h4v-3h3v-2h1z"/><circle cx="16" cy="7" r="1"/>
+          </svg>
+          <span class="nav-label">Cấp mã sinh viên</span>
+        </button>
         <a href="/api/dashboard/export.csv" class="nav-item" title="Tải bảng tổng hợp CSV">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -1136,6 +1142,19 @@
   </div>
 
   <script>
+    document.getElementById("issueKey").onclick = async () => {
+      const code = prompt("Nhập mã sinh viên gồm 9 chữ số, bắt đầu bằng 202");
+      if (code === null) return;
+      if (!/^202[0-9]{6}$/.test(code.trim())) return alert("Mã sinh viên chưa đúng.");
+      try {
+        const response = await fetch("/api/dashboard/student-key", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({student_code: code.trim()})
+        });
+        if (!response.ok) throw new Error();
+        prompt("Chỉ chia sẻ mã truy cập này với sinh viên " + code.trim(), (await response.json()).access_code);
+      } catch { alert("Không cấp được mã. Hãy kiểm tra quyền giảng viên."); }
+    };
     const appShell = document.getElementById("appShell");
     const dashSidebar = document.getElementById("dashSidebar");
     const sidebarBackdrop = document.getElementById("sidebarBackdrop");

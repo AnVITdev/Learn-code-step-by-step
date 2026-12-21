@@ -188,49 +188,20 @@
       gap: 8px;
     }
 
-    .student-cluster label {
-      font-size: 12.5px;
-      color: var(--muted);
-      font-weight: 500;
-      white-space: nowrap;
+    #accessDialog {
+      margin: auto; width: min(400px, 92vw); padding: clamp(20px, 5vw, 32px);
+      background: var(--surface); color: var(--ink); border-radius: var(--radius-lg);
+      border: 1px solid var(--border); box-shadow: var(--overlay-shadow);
     }
-
-    .student-id-box {
-      position: relative;
-      width: 112px;
-      height: 32px;
-      background: var(--surface);
-      border-radius: var(--radius-sm);
-    }
-    .student-id-ghost,
-    .student-id-input {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      padding: 6px 10px;
-      font-family: "JetBrains Mono", ui-monospace, monospace;
-      font-size: 13px;
-      line-height: 18px;
-      letter-spacing: 0px;
-      font-variant-ligatures: none;
-    }
-    .student-id-ghost {
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      white-space: pre;
-      overflow: hidden;
-      border: 1px solid transparent;
-      border-radius: var(--radius-sm);
-      z-index: 1;
-    }
-    .student-id-typed { color: transparent; }
-    .student-id-hint { color: var(--muted); opacity: 0.55; }
-    input.field.student-id-input {
-      background: transparent;
-      z-index: 2;
-    }
+    #accessDialog::backdrop { background: rgba(15,23,42,.55); backdrop-filter: blur(5px); }
+    #accessForm { display: grid; gap: 10px; font-size: 14px; }
+    #accessForm .access-brand, #accessForm a { color: var(--accent); }
+    #accessForm h1 { font-size: 23px; margin: 0 0 8px; line-height: 1.25; }
+    #accessForm small { color: var(--ink-secondary); line-height: 1.6; }
+    #accessForm .field, #accessForm button { width: 100%; min-height: 42px; font-size: 16px; }
+    #accessForm a { text-align: center; padding-top: 8px; }
+    #accessError { color: var(--err); }
+    #activeStudent { font-size: 13px; font-variant-numeric: tabular-nums; }
 
     .header-center {
       display: flex;
@@ -299,7 +270,7 @@
       transition: width 0.25s var(--ease);
     }
 
-    @media (max-width: 1180px) {
+    @media (max-width: 1250px) {
       .header-inner {
         grid-template-columns: 1fr auto;
         padding: 10px 16px;
@@ -314,12 +285,17 @@
       }
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: 880px) {
       .header-divider, .progress-track { display: none; }
       .brand-title { font-size: 15px; }
       .brand-sub { font-size: 11px; }
       .brand-logo { width: 38px; height: 38px; }
-      .student-cluster label { display: none; }
+      .header-inner { grid-template-columns: minmax(0, 1fr); padding: 8px 12px; gap: 6px; }
+      .header-left, .header-right { justify-content: space-between; gap: 4px; }
+      .brand-text { display: none; }
+      .student-cluster { gap: 5px; }
+      .header-right .btn { padding: 6px; font-size: 12px; }
+      .header-center { min-width: 0; }
     }
 
     /* Controls */
@@ -1155,6 +1131,24 @@
   </style>
 </head>
 <body>
+  <dialog id="accessDialog" aria-labelledby="accessTitle">
+    <form id="accessForm">
+      <strong class="access-brand">StepWise / Python</strong>
+      <h1 id="accessTitle">Vào phòng thực hành</h1>
+      <label for="studentCode">Mã sinh viên</label>
+      <input id="studentCode" class="field" name="student_code" inputmode="numeric" required
+        pattern="202[0-9]{6}" title="9 chữ số bắt đầu bằng 202" maxlength="9"
+        placeholder="202xxxxxx" autocomplete="username" />
+      <label for="accessCode">Mã truy cập do giảng viên cấp</label>
+      <input id="accessCode" class="field" type="password" name="access_code"
+        required maxlength="64" autocomplete="current-password" />
+      <div id="accessError" role="alert"></div>
+      <button class="btn btn-primary" type="submit">Vào lớp</button>
+      <button class="btn" id="guestBtn" type="button">Dùng thử với tư cách khách</button>
+      <small>Khách có thể chạy code và xin gợi ý. Bạn cần vào lớp để nộp bài.</small>
+      <a href="/dashboard">Đăng nhập cho giảng viên</a>
+    </form>
+  </dialog>
   <a href="#mainWorkspace" class="skip-link">Bỏ qua đến phần làm bài</a>
 
   <header class="site-header">
@@ -1181,11 +1175,8 @@
         <div class="header-divider" aria-hidden="true"></div>
 
         <div class="student-cluster">
-          <label for="studentCode">Mã SV</label>
-          <div class="student-id-box">
-            <div class="student-id-ghost" aria-hidden="true"><span id="studentCodeTyped" class="student-id-typed">202</span><span id="studentCodeGhost" class="student-id-hint">xxxxxx</span></div>
-            <input id="studentCode" name="student_code" class="field student-id-input" type="text" maxlength="16" autocomplete="off" spellcheck="false" value="202" placeholder="202xxxxxx" />
-          </div>
+          <strong id="activeStudent"></strong>
+          <button type="button" id="logoutBtn" class="btn btn-sm">Thoát</button>
           <div class="progress-inline">
             <span id="progressBadge" class="progress-text">0 / 18 bài</span>
             <div class="progress-track" aria-hidden="true">
@@ -1475,9 +1466,7 @@
 
   <script>
     const problemSelect = document.getElementById("problemSelect");
-    const studentCodeInput = document.getElementById("studentCode");
-    const studentCodeTyped = document.getElementById("studentCodeTyped");
-    const studentCodeGhost = document.getElementById("studentCodeGhost");
+
     const problemTitle = document.getElementById("problemTitle");
     const problemTopic = document.getElementById("problemTopic");
     const problemDiff = document.getElementById("problemDiff");
@@ -1602,25 +1591,8 @@
     fontDecBtn.addEventListener("click", () => applyEditorFontSize(editorFontSize - 1));
     fontIncBtn.addEventListener("click", () => applyEditorFontSize(editorFontSize + 1));
 
-    function getStudentCode() {
-      return studentCodeInput.value.trim() || "202";
-    }
-
-    function syncStudentIdGhost() {
-      if (!studentCodeTyped || !studentCodeGhost) return;
-      const val = studentCodeInput.value || "";
-      studentCodeTyped.textContent = val;
-      studentCodeGhost.textContent = (val.length > 0 && val.length < 9) ? "x".repeat(9 - val.length) : "";
-    }
-
-    const savedStudent = localStorage.getItem("stepwise_student_code");
-    if (savedStudent && savedStudent !== "sv01") {
-      studentCodeInput.value = savedStudent;
-    } else {
-      studentCodeInput.value = "202";
-    }
-    syncStudentIdGhost();
-    studentCodeInput.addEventListener("input", syncStudentIdGhost);
+    let student = "";
+    function getStudentCode() { return student; }
 
     // Python Syntax Highlighting
     const PY_KEYWORDS = new Set([
@@ -1740,6 +1712,7 @@
       const res = await fetch(url, opts);
       let data = null;
       try { data = await res.json(); } catch { data = null; }
+      if (res.status === 401 && student) location.reload();
       if (!res.ok) {
         const msg = (data && (data.detail || data.message)) || `Lỗi HTTP ${res.status}`;
         throw new Error(msg);
@@ -2173,7 +2146,6 @@
       }
 
       const studentVal = getStudentCode();
-      localStorage.setItem("stepwise_student_code", studentVal);
       submitCustomProblemBtn.disabled = true;
       submitCustomProblemBtn.textContent = "Đang tạo bài…";
 
@@ -2320,6 +2292,8 @@
 
     async function selectProblem(slug) {
       const seq = ++selectSeq;
+      currentSession = null;
+      hintFeed.replaceChildren();
       clearTimers();
       clearResetConfirm();
       clearDeleteConfirm();
@@ -2342,7 +2316,6 @@
         renderPublicExamples(currentProblem.public_tests || []);
         updateNavButtons();
 
-        localStorage.setItem("stepwise_student_code", studentVal);
         const session = await fetchJson("/api/sessions/start", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -2380,19 +2353,21 @@
           });
         }
       } catch (err) {
-        showBannerError(runResultBox, err.message);
+        if (seq === selectSeq) showBannerError(runResultBox, err.message);
       }
     }
 
     // Attempt History
     async function loadAttemptHistory() {
       if (!currentSession) return;
+      const seq = selectSeq;
       attemptHistoryList.innerHTML = "";
       attemptHistoryList.appendChild(el("div", "muted", "Đang tải lịch sử…"));
       try {
         const items = await fetchJson(
           `/api/sessions/${encodeURIComponent(currentSession.session_id)}/attempts?student_code=${encodeURIComponent(currentSession.student_code)}`
         );
+        if (seq !== selectSeq) return;
         attemptHistoryList.innerHTML = "";
         if (items.length === 0) {
           attemptHistoryList.appendChild(el("div", "muted", "Chưa có lần chạy nào trong phiên này"));
@@ -2426,6 +2401,7 @@
           attemptHistoryList.appendChild(row);
         });
       } catch (err) {
+        if (seq !== selectSeq) return;
         attemptHistoryList.innerHTML = "";
         attemptHistoryList.appendChild(el("div", "muted", err.message));
       }
@@ -2439,6 +2415,7 @@
 
     async function runCode() {
       if (!currentSession) return;
+      const seq = selectSeq;
       if (tracePlayTimer) { clearInterval(tracePlayTimer); tracePlayTimer = null; }
       runBtn.disabled = true;
       runBtnLabel.textContent = "Đang kiểm tra…";
@@ -2452,6 +2429,7 @@
             pasted_chars: pastedCharsBuffer,
           }),
         });
+        if (seq !== selectSeq) return;
         pastedCharsBuffer = 0;
         highlightedErrorLine = data.passed ? null : (data.error_line || null);
         highlightedTraceLine = null;
@@ -2466,6 +2444,7 @@
           await refreshProgress();
         }
       } catch (err) {
+        if (seq !== selectSeq) return;
         showBannerError(runResultBox, err.message);
       } finally {
         runBtn.disabled = false;
@@ -2475,6 +2454,7 @@
 
     async function submitCodeFile() {
       if (!currentSession) return;
+      const seq = selectSeq;
       if (!codeEditor.value.trim()) {
         showToast("Nhập code trước khi nộp bài");
         return;
@@ -2491,6 +2471,7 @@
             pasted_chars: pastedCharsBuffer,
           }),
         });
+        if (seq !== selectSeq) return;
         pastedCharsBuffer = 0;
         syncSessionUI(data.session);
         const sub = data.submission;
@@ -2498,12 +2479,13 @@
           ? `${sub.passed_count}/${sub.total_count} test đạt`
           : "đề tự do";
         submitNoticeText.textContent = `Đã nộp ${sub.filename} cho giảng viên (${scoreText})`;
-        submitDownloadLink.href = `/api/dashboard/submissions/${sub.id}/download`;
+        submitDownloadLink.href = `/api/submissions/${sub.id}/download`;
         submitDownloadLink.style.display = "inline-flex";
         submitNotice.classList.add("visible");
         showToast(`Đã lưu file ${sub.filename}`);
         if (sub.passed) await refreshProgress();
       } catch (err) {
+        if (seq !== selectSeq) return;
         showToast(err.message);
       } finally {
         submitCodeBtn.disabled = false;
@@ -2619,7 +2601,7 @@
 
       if (data.passed) {
         const banner = el("div", "pass-banner");
-        const msg = el("div", "", `Vượt qua toàn bộ ${data.passed_count}/${data.total_count} test. Bạn có thể bấm Nộp bài để gửi bài làm cho giảng viên.`);
+        const msg = el("div", "", `Vượt qua toàn bộ ${data.passed_count}/${data.total_count} test. ${student.startsWith("guest-") ? "Bạn đang dùng thử." : "Bấm Nộp bài để gửi bài cho giảng viên."}`);
         msg.style.fontWeight = "500";
         banner.appendChild(msg);
         const idx = allProblems.findIndex((p) => currentProblem && p.slug === currentProblem.slug);
@@ -2726,6 +2708,7 @@
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ session_id: currentSession.session_id, selected_index: idx }),
               });
+              if (currentSession?.session_id !== vData.session.session_id) return;
               syncSessionUI(vData.session);
               btn.classList.add(vData.correct ? "opt-correct" : "opt-wrong");
               feedback.textContent = (vData.correct ? "Chính xác. " : `Chưa đúng (còn ${vData.attempts_remaining} lượt). `) + vData.explanation;
@@ -2751,6 +2734,7 @@
 
     async function requestHint(targetLevel = null) {
       if (!currentSession) return;
+      const seq = selectSeq;
       hintBtn.disabled = true;
       hintBtn.textContent = "Đang gửi…";
       try {
@@ -2763,10 +2747,12 @@
             question: questionInput.value,
           }),
         });
+        if (seq !== selectSeq) return;
         syncSessionUI(data.session);
         renderHintCard(data);
         if (!data.prompt_injection_detected) questionInput.value = "";
       } catch (err) {
+        if (seq !== selectSeq) return;
         renderHintCard({
           granted: false,
           level_title: "Không gửi được yêu cầu",
@@ -2831,11 +2817,7 @@
     });
 
     problemSelect.addEventListener("change", () => selectProblem(problemSelect.value));
-    studentCodeInput.addEventListener("change", async () => {
-      syncStudentIdGhost();
-      localStorage.setItem("stepwise_student_code", getStudentCode());
-      await loadProblemList(currentProblem ? currentProblem.slug : null);
-    });
+
     runBtn.addEventListener("click", runCode);
     submitCodeBtn.addEventListener("click", submitCodeFile);
     hintBtn.addEventListener("click", () => requestHint(null));
@@ -2898,7 +2880,53 @@
       });
     })();
 
-    loadProblemList();
+    const gate = document.getElementById("accessDialog");
+    const accessError = document.getElementById("accessError");
+    const form = document.getElementById("accessForm");
+    gate.addEventListener("cancel", e => e.preventDefault());
+    async function enter(path, body) {
+      const fields = Array.from(form.elements);
+      fields.forEach(field => field.disabled = true);
+      try {
+        const user = await fetchJson("/api/access/" + path, body ? {
+          method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+        } : {});
+        if (!user.student_code) {
+          gate.showModal();
+          return;
+        }
+        student = user.student_code;
+        const guest = student.startsWith("guest-");
+        document.getElementById("activeStudent").textContent = guest ? "Khách" : student;
+        submitCodeBtn.style.display = guest ? "none" : "";
+        form.reset();
+        gate.close();
+        await loadProblemList();
+      } catch (err) {
+        if (!gate.open) gate.showModal();
+        accessError.textContent = err.message;
+      } finally {
+        fields.forEach(field => field.disabled = false);
+        if (gate.open) document.getElementById("studentCode").focus();
+      }
+    }
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      enter("login", Object.fromEntries(new FormData(form)));
+    });
+    document.getElementById("guestBtn").onclick = () => enter("guest", {});
+    document.getElementById("logoutBtn").onclick = async () => {
+      try {
+        await fetchJson("/api/access/logout", {method: "POST"});
+        localStorage.removeItem("stepwise_last_slug");
+        location.reload();
+      } catch (err) { showToast(err.message); }
+    };
+    localStorage.removeItem("stepwise_student_code");
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) location.reload();
+    });
+    enter("me");
   </script>
 </body>
 </html>

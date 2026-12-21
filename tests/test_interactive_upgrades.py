@@ -13,6 +13,7 @@ from app.data.problems import COMPREHENSION_CHECKS
 from app.db import get_session
 from app.main import app, seed_problems
 from app.tutor.state_machine import reset_rate_limiters
+from tests.classroom import TEACHER, as_student
 
 
 @pytest.fixture()
@@ -34,6 +35,7 @@ def client(monkeypatch):
 
     app.dependency_overrides[get_session] = override_get_session
     with TestClient(app) as c:
+        c.auth = TEACHER
         yield c
     app.dependency_overrides.clear()
     reset_rate_limiters()
@@ -42,6 +44,7 @@ def client(monkeypatch):
 
 def test_session_attempts_history_ownership_and_order(client: TestClient):
     detail = client.get("/api/problems/loop-sum-even").json()
+    as_student(client, "sv_hist")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_hist", "problem_slug": "loop-sum-even"},
@@ -81,6 +84,7 @@ def test_session_attempts_history_ownership_and_order(client: TestClient):
 
 
 def test_progress_verified_slugs_and_student_dashboard_detail(client: TestClient):
+    as_student(client, "sv_dash")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_dash", "problem_slug": "var-celsius-to-f"},

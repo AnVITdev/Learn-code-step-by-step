@@ -190,7 +190,7 @@ _groq_client = httpx.Client(
 def _get_gemini_client(api_key: str) -> genai.Client:
     return genai.Client(
         api_key=api_key,
-        http_options=types.HttpOptions(timeout=8000),
+        http_options=types.HttpOptions(timeout=8000, retry_options=types.HttpRetryOptions(attempts=1)),
     )
 
 
@@ -255,13 +255,15 @@ def generate_hint(
             if interaction.output_text:
                 raw_text = interaction.output_text.strip()
                 provider = "gemini"
+            if not raw_text:
+                raise ValueError("Empty Gemini response")
         except Exception as exc:  # noqa: BLE001
             with _router_lock:
                 _gemini_disabled_until = time.monotonic() + GEMINI_COOLDOWN_SECONDS
             logger.warning(
                 "Gemini fallback triggered (cooldown %.0fs): %s",
                 GEMINI_COOLDOWN_SECONDS,
-                exc,
+                type(exc).__name__,
             )
             raw_text = None
         finally:
@@ -290,8 +292,8 @@ def generate_hint(
                 raw_text = (choices[0].get("message", {}).get("content") or "").strip()
                 if raw_text:
                     provider = "groq"
-        except (httpx.HTTPError, ValueError, KeyError, RuntimeError, OSError) as exc:
-            logger.warning("Groq fallback triggered: %s", exc)
+        except (httpx.HTTPError, ValueError, KeyError, RuntimeError, OSError, TypeError, AttributeError) as exc:
+            logger.warning("Groq fallback triggered: %s", type(exc).__name__)
             raw_text = None
         finally:
             groq_ms = int((time.perf_counter() - t0) * 1000)

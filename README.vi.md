@@ -37,7 +37,7 @@ cd Learn-code-step-by-step
 # macOS / Linux:      curl -LsSf https://astral.sh/uv/install.sh | sh
 
 # 3. Cài đặt thư viện và chạy server
-uv sync
+uv sync --locked
 uv run uvicorn app.main:app --reload
 ```
 *(Tùy chọn: copy `.env.example` thành `.env` để gắn `GEMINI_API_KEY` / `GROQ_API_KEY`. Nếu chưa có key, app vẫn chạy bình thường nhờ bộ gợi ý Socratic cục bộ!)*
@@ -66,10 +66,13 @@ Mở trình duyệt tại:
 - **Workspace Sinh viên**: `http://127.0.0.1:8000`
 - **Dashboard Giảng viên**: `http://127.0.0.1:8000/dashboard`
 
+**Vào lớp** — Chọn Dùng thử để học ngay. Muốn nộp bài, nhập MSSV 9 chữ số bắt đầu bằng 202 và mã do giảng viên cấp. Giảng viên mở `/dashboard` bằng tài khoản `teacher` và mật khẩu `TEACHER_PASSWORD` trong `.env`, sau đó chọn **Cấp mã sinh viên**. [Xem hướng dẫn triển khai](docs/vi/CLASSROOM.md).
+
 ## Deploy lên Vercel (Miễn phí)
 Repo đã cấu hình sẵn `vercel.json` và `requirements.txt` để deploy thẳng lên Vercel:
 1. Vào [vercel.com/new](https://vercel.com/new) và chọn repo `AnVITdev/Learn-code-step-by-step`.
 2. Trong mục **Environment Variables**, thêm:
+   - `TEACHER_PASSWORD` — Mật khẩu ngẫu nhiên riêng cho môi trường triển khai, ít nhất 24 ký tự.
    - `DATABASE_URL`: Chuỗi kết nối **Supabase PostgreSQL** (`postgresql://...`) — *bắt buộc trên Vercel vì serverless không lưu được file SQLite cục bộ*.
    - `GEMINI_API_KEY`: Key Google AI Studio Free (tùy chọn).
    - `GROQ_API_KEY`: Key GroqCloud Free dự phòng (tùy chọn).

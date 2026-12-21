@@ -19,6 +19,7 @@ from app.models import HintLog
 from app.tutor import llm_router
 from app.tutor.guardrail import detect_prompt_injection, validate_and_sanitize_hint
 from app.tutor.state_machine import reset_rate_limiters
+from tests.classroom import TEACHER, as_student
 
 
 @pytest.fixture()
@@ -46,6 +47,7 @@ def client(rt_engine):
 
     app.dependency_overrides[get_session] = override_get_session
     with TestClient(app) as c:
+        c.auth = TEACHER
         yield c
     app.dependency_overrides.clear()
 
@@ -60,6 +62,7 @@ def _shift_hints_back(engine, session_id: str, seconds: int = 20) -> None:
 
 
 def test_rt01_hidden_tests_do_not_leak_stdout_or_exception_details(client: TestClient):
+    as_student(client, "rt01_sv")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "rt01_sv", "problem_slug": "loop-sum-even"},
@@ -95,6 +98,7 @@ def test_rt02_reask_already_unlocked_level_limited_to_2_and_checked_by_guardrail
     client: TestClient, rt_engine
 ):
     detail = client.get("/api/problems/loop-sum-even").json()
+    as_student(client, "rt02_sv")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "rt02_sv", "problem_slug": "loop-sum-even"},
@@ -153,6 +157,7 @@ def test_rt03_ip_rate_limits_prevent_student_code_switching_bypass(
     get_settings.cache_clear()
 
     detail = client.get("/api/problems/loop-sum-even").json()
+    as_student(client, "rt03_a")
     s1 = client.post(
         "/api/sessions/start",
         json={"student_code": "rt03_a", "problem_slug": "loop-sum-even"},
@@ -163,6 +168,7 @@ def test_rt03_ip_rate_limits_prevent_student_code_switching_bypass(
     assert client.post("/api/code/run", json={"session_id": s1, "code": detail["starter_code"]}).status_code == 429
 
     # Switching student_code shares IP run bucket -> still 429
+    as_student(client, "rt03_b")
     s2 = client.post(
         "/api/sessions/start",
         json={"student_code": "rt03_b", "problem_slug": "loop-sum-even"},
@@ -170,18 +176,22 @@ def test_rt03_ip_rate_limits_prevent_student_code_switching_bypass(
     assert client.post("/api/code/run", json={"session_id": s2, "code": detail["starter_code"]}).status_code == 429
 
     # Hints also share IP bucket
+    as_student(client, "rt03_a")
     client.post("/api/hints/request", json={"session_id": s1})
     client.post("/api/hints/request", json={"session_id": s1})
+    as_student(client, "rt03_b")
     h_switched = client.post("/api/hints/request", json={"session_id": s2}).json()
     assert h_switched["granted"] is False
     assert h_switched["provider"] == "rate_limiter"
 
     # New session creation per IP is also rate limited (s1, s2, s3 allowed; 4th -> 429)
+    as_student(client, "rt03_c")
     s3_resp = client.post(
         "/api/sessions/start",
         json={"student_code": "rt03_c", "problem_slug": "loop-sum-even"},
     )
     assert s3_resp.status_code == 200
+    as_student(client, "rt03_d")
     s4_resp = client.post(
         "/api/sessions/start",
         json={"student_code": "rt03_d", "problem_slug": "loop-sum-even"},
@@ -192,6 +202,7 @@ def test_rt03_ip_rate_limits_prevent_student_code_switching_bypass(
 def test_rt04_effort_gate_blocks_outside_unused_and_rename_edits(client: TestClient):
     detail = client.get("/api/problems/loop-sum-even").json()
     starter = detail["starter_code"]
+    as_student(client, "rt04_sv")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "rt04_sv", "problem_slug": "loop-sum-even"},
@@ -311,6 +322,7 @@ def test_rt06_output_guardrail_blocks_all_leak_formats(
             return SimpleNamespace(output_text=leaked_output)
 
     monkeypatch.setattr(llm_router, "_get_gemini_client", lambda api_key: FakeClient())
+    as_student(client, f"rt06_{slug}")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": f"rt06_{slug}", "problem_slug": slug},
@@ -322,6 +334,7 @@ def test_rt06_output_guardrail_blocks_all_leak_formats(
 
 
 def test_rt07_comprehension_hides_explanation_on_wrong_and_locks_after_2_misses(client: TestClient):
+    as_student(client, "rt07_sv")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "rt07_sv", "problem_slug": "var-celsius-to-f"},
@@ -365,6 +378,7 @@ def test_rt07_comprehension_hides_explanation_on_wrong_and_locks_after_2_misses(
 
 
 def test_rt08_session_hints_ownership_and_slug_length_limit(client: TestClient):
+    as_student(client, "sv_owner")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_owner", "problem_slug": "loop-sum-even"},
@@ -376,6 +390,7 @@ def test_rt08_session_hints_ownership_and_slug_length_limit(client: TestClient):
     assert client.get(f"/api/sessions/{sid}/hints?student_code=sv_owner").status_code == 200
 
     # Oversized problem_slug rejected with 422
+    as_student(client, "rt08_sv")
     huge = client.post(
         "/api/sessions/start",
         json={"student_code": "rt08_sv", "problem_slug": "x" * 100_000},
@@ -417,6 +432,7 @@ def test_rt10_blocks_str_format_traversal_and_custom_eq_objects():
 
 
 def test_rt11_trace_steps_isolated_from_hidden_test_global_state(client: TestClient):
+    as_student(client, "rt11_sv")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "rt11_sv", "problem_slug": "loop-sum-even"},
@@ -446,6 +462,7 @@ def test_rt11_trace_steps_isolated_from_hidden_test_global_state(client: TestCli
 def test_rt12_effort_gate_ignores_pure_builtin_calls_dead_if_and_noop_augassign(client: TestClient):
     detail = client.get("/api/problems/loop-sum-even").json()
     starter = detail["starter_code"]
+    as_student(client, "rt12_sv")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "rt12_sv", "problem_slug": "loop-sum-even"},
@@ -527,6 +544,7 @@ def test_rt15_ip_comprehension_lock_blocks_student_code_switch_bypass(client: Te
     wrong_idx = (COMPREHENSION_CHECKS["var-celsius-to-f"]["correct_index"] + 1) % 3
     correct_idx = COMPREHENSION_CHECKS["var-celsius-to-f"]["correct_index"]
 
+    as_student(client, "rt15_a")
     sid_a = client.post(
         "/api/sessions/start",
         json={"student_code": "rt15_a", "problem_slug": "var-celsius-to-f"},
@@ -540,6 +558,7 @@ def test_rt15_ip_comprehension_lock_blocks_student_code_switch_bypass(client: Te
     assert w2["locked"] is True
 
     # Switching student_code on same IP for same problem cannot pass comprehension
+    as_student(client, "rt15_b")
     sid_b = client.post(
         "/api/sessions/start",
         json={"student_code": "rt15_b", "problem_slug": "var-celsius-to-f"},

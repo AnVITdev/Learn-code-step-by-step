@@ -12,6 +12,7 @@ from app.data.problems import COMPREHENSION_CHECKS, SEED_PROBLEMS
 from app.db import get_session
 from app.main import app, seed_problems
 from app.tutor.guardrail import detect_prompt_injection, validate_and_sanitize_hint
+from tests.classroom import TEACHER, as_student
 
 
 @pytest.fixture()
@@ -31,6 +32,7 @@ def client(monkeypatch):
 
     app.dependency_overrides[get_session] = override_get_session
     with TestClient(app) as c:
+        c.auth = TEACHER
         yield c
     app.dependency_overrides.clear()
 
@@ -156,6 +158,7 @@ def test_output_filter_blocks_leaked_code():
 
 def test_effort_gate_ignores_whitespace_only_edits(client: TestClient):
     detail = client.get("/api/problems/loop-sum-even").json()
+    as_student(client, "sv_effort")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_effort", "problem_slug": "loop-sum-even"},
@@ -187,6 +190,7 @@ def test_ast_localization_and_dashboard_analytics(client: TestClient):
 
     # Simulate student practice + injection attempt -> check dashboard & progress
     detail = client.get("/api/problems/var-celsius-to-f").json()
+    as_student(client, "sv_dash")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_dash", "problem_slug": "var-celsius-to-f"},
@@ -225,6 +229,7 @@ def test_v2_comprehension_check_paste_telemetry_and_one_line_guardrail(client: T
     )
     assert f_ret is True and out_ret == fallback
 
+    as_student(client, "sv_v2")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_v2", "problem_slug": "loop-sum-even"},

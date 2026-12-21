@@ -13,6 +13,7 @@ from app.config import get_settings
 from app.db import _ensure_schema_columns, get_session
 from app.main import app, seed_problems
 from app.tutor.state_machine import reset_rate_limiters
+from tests.classroom import TEACHER, as_student
 
 
 @pytest.fixture()
@@ -38,6 +39,7 @@ def client(monkeypatch):
 
     app.dependency_overrides[get_session] = override_get_session
     with TestClient(app) as c:
+        c.auth = TEACHER
         yield c
     app.dependency_overrides.clear()
     reset_rate_limiters()
@@ -46,6 +48,7 @@ def client(monkeypatch):
 
 def test_custom_problem_create_and_full_4_level_socratic_flow(client: TestClient):
     # 1. Student uploads their own problem with inline examples
+    as_student(client, "sv_custom")
     create_resp = client.post(
         "/api/problems/custom",
         json={
@@ -75,10 +78,12 @@ def test_custom_problem_create_and_full_4_level_socratic_flow(client: TestClient
     owner_list = client.get("/api/problems?student_code=sv_custom").json()
     assert len(owner_list) == 19
     assert any(p["slug"] == slug and p["is_custom"] for p in owner_list)
+    as_student(client, "other_sv")
     other_list = client.get("/api/problems?student_code=other_sv").json()
     assert len(other_list) == 18
 
     # 2. Start session and verify full 4-level hint progression + Effort Gate + Guardrail
+    as_student(client, "sv_custom")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_custom", "problem_slug": slug},
@@ -149,6 +154,7 @@ def test_custom_problem_create_and_full_4_level_socratic_flow(client: TestClient
 
 
 def test_custom_problem_freeform_without_tests_supports_4_levels(client: TestClient):
+    as_student(client, "sv_free")
     created = client.post(
         "/api/problems/custom",
         json={
@@ -160,6 +166,7 @@ def test_custom_problem_freeform_without_tests_supports_4_levels(client: TestCli
     assert created["function_name"] == "is_leap_year"
     assert created["public_tests"] == []
 
+    as_student(client, "sv_free")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_free", "problem_slug": created["slug"]},

@@ -28,7 +28,7 @@ def _normalize_database_url(url: str) -> str:
 settings = get_settings()
 db_url = _normalize_database_url(settings.database_url)
 connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}
-engine = create_engine(db_url, echo=False, connect_args=connect_args)
+engine = create_engine(db_url, echo=False, connect_args=connect_args, pool_pre_ping=True)
 
 
 def _ensure_schema_columns(target_engine) -> None:
@@ -67,7 +67,7 @@ def seed_problems() -> None:
     """Idempotently insert or sync standardized Python exercises into DB."""
     with Session(engine) as session:
         existing_by_slug = {
-            p.slug: p for p in session.exec(select(Problem)).all()
+            p.slug: p for p in session.exec(select(Problem).where(Problem.is_custom == False)).all()
         }
         for item in SEED_PROBLEMS:
             pub_json = json.dumps(item["public_tests"], ensure_ascii=False)

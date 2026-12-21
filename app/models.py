@@ -121,7 +121,7 @@ class ProblemPublic(ProblemSummary):
 
 
 class CustomProblemCreateRequest(BaseModel):
-    student_code: str = Field(default="sv01", min_length=1, max_length=40)
+    student_code: str = Field(min_length=1, max_length=40)
     statement: str = Field(..., min_length=10, max_length=4_000)
     title: str = Field(default="", max_length=120)
     function_name: str = Field(default="", max_length=64)
@@ -131,7 +131,7 @@ class CustomProblemCreateRequest(BaseModel):
 
 
 class StartSessionRequest(BaseModel):
-    student_code: str = Field(default="sv01", min_length=1, max_length=40)
+    student_code: str = Field(min_length=1, max_length=40)
     problem_slug: str = Field(..., min_length=1, max_length=100)
 
 

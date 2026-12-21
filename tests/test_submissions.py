@@ -10,6 +10,7 @@ from app.config import get_settings
 from app.db import get_session
 from app.main import app, seed_problems
 from app.tutor.state_machine import reset_rate_limiters
+from tests.classroom import TEACHER, as_student
 
 
 @pytest.fixture()
@@ -31,6 +32,7 @@ def client(monkeypatch):
 
     app.dependency_overrides[get_session] = override_get_session
     with TestClient(app) as c:
+        c.auth = TEACHER
         yield c
     app.dependency_overrides.clear()
     reset_rate_limiters()
@@ -38,6 +40,7 @@ def client(monkeypatch):
 
 
 def test_student_submit_saves_python_file_for_teacher_view_and_download(client: TestClient):
+    as_student(client, "sv_sub")
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_sub", "problem_slug": "var-celsius-to-f"},
