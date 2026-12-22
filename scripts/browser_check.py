@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 PASSWORD = secrets.token_urlsafe(32)
 STUDENT = "202123456"
-CORRECT = "def celsius_to_fahrenheit(c):\n    return round(c * 9 / 5 + 32, 2)"
+CORRECT = "def time_to_seconds(gio, phut, giay):\n    return gio * 3600 + phut * 60 + giay"
 
 
 def smoke(base):
@@ -27,19 +27,14 @@ def smoke(base):
         teacher = browser.new_page(http_credentials={"username": "teacher", "password": PASSWORD})
         teacher.on("pageerror", lambda exc: errors.append(str(exc)))
         teacher.goto(base + "/dashboard", wait_until="domcontentloaded")
-        keys = []
-
-        def respond(dialog):
-            if "Nhập" in dialog.message:
-                dialog.accept(STUDENT)
-            else:
-                keys.append(dialog.default_value)
-                dialog.dismiss()
-
-        teacher.on("dialog", respond)
         teacher.click("#issueKey", timeout=6000)
-        teacher.wait_for_timeout(600)
-        assert keys and len(keys[0]) == 20, errors
+        teacher.fill("#targetStudent", STUDENT)
+        teacher.click("#generatePassword")
+        assert len(teacher.input_value("#newPassword")) == 12
+        teacher.fill("#newPassword", "123456")
+        teacher.click("#savePassword")
+        expect(teacher.locator("#passwordStatus")).to_contain_text("Đã lưu")
+        teacher.click("#closePassword")
         guests = []
         for width, height in [(1366, 768), (768, 1024), (390, 844)]:
             p = browser.new_page(viewport={"width": width, "height": height})
@@ -63,7 +58,7 @@ def smoke(base):
             assert p.evaluate("document.documentElement.scrollWidth") <= width
             guests.append(p.request.get(base + "/api/access/me").json()["student_code"])
             p.click("#runBtn")
-            expect(p.locator("#runResultBox")).to_contain_text("0/6")
+            expect(p.locator("#runResultBox")).to_contain_text("3/6")
             p.click("#hintBtn")
             expect(p.locator("#hintFeed")).to_contain_text("Mức 1")
             p.click("#logoutBtn", trial=True)
@@ -71,7 +66,7 @@ def smoke(base):
         assert len(set(guests)) == len(guests)
         p.click("#logoutBtn")
         p.fill("#studentCode", STUDENT)
-        p.fill("#accessCode", keys[0])
+        p.fill("#accessCode", "123456")
         p.click("#accessForm [type=submit]")
         expect(p.locator("#hintFeed")).to_contain_text("Bấm Xin gợi ý")
         p.fill("#codeEditor", CORRECT)
@@ -101,7 +96,7 @@ def parallel(base):
 
         def start(_):
             r = client.post(
-                "/api/sessions/start", json={"student_code": sc, "problem_slug": "loop-sum-even"}
+                "/api/sessions/start", json={"student_code": sc, "problem_slug": "func-tinh-giai-thua"}
             )
             return r.raise_for_status().json()["session_id"]
 
@@ -115,7 +110,7 @@ def parallel(base):
                     return (
                         c.post(
                             "/api/sessions/start",
-                            json={"student_code": code, "problem_slug": "loop-sum-even"},
+                            json={"student_code": code, "problem_slug": "func-tinh-giai-thua"},
                         )
                         .raise_for_status()
                         .json()["session_id"]

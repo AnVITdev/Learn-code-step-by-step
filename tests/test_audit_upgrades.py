@@ -147,12 +147,9 @@ def test_cooldown_gate_blocks_fast_level3_unlock_and_allows_after_wait(
     monkeypatch.setenv("HINT_COOLDOWN_SECONDS", "15")
     get_settings.cache_clear()
 
- dev
     detail = client.get("/api/problems/var-chia-keo").json()
 
-    detail = client.get("/api/problems/loop-sum-even").json()
     as_student(client, "sv_cool")
- main
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_cool", "problem_slug": "var-chia-keo"},
@@ -198,12 +195,9 @@ def test_code_run_rate_limit_returns_429(client: TestClient, monkeypatch):
     monkeypatch.setenv("RATE_LIMIT_RUNS_PER_MINUTE", "2")
     get_settings.cache_clear()
 
- dev
     detail = client.get("/api/problems/var-time-to-seconds").json()
 
-    detail = client.get("/api/problems/var-celsius-to-f").json()
     as_student(client, "sv_rl")
- main
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_rl", "problem_slug": "var-time-to-seconds"},

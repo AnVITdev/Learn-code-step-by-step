@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import Depends
 from sqlalchemy import inspect, text
+from sqlalchemy.engine import Connection
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from app.config import get_settings
@@ -33,8 +34,6 @@ engine = create_engine(db_url, echo=False, connect_args=connect_args, pool_pre_p
 
 def _ensure_schema_columns(target_engine) -> None:
     """Add new columns idempotently on existing SQLite/Postgres databases."""
-    inspector = inspect(target_engine)
-    table_names = set(inspector.get_table_names())
 
     table_migrations: dict[str, list[tuple[str, str]]] = {
         "practicesession": [
@@ -48,24 +47,36 @@ def _ensure_schema_columns(target_engine) -> None:
         ],
     }
 
-    with target_engine.begin() as conn:
-        for tbl, migrations in table_migrations.items():
-            if tbl not in table_names:
-                continue
-            existing = {col["name"] for col in inspector.get_columns(tbl)}
-            for col, ddl in migrations:
-                if col not in existing:
-                    conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN {col} {ddl}"))
+    if not isinstance(target_engine, Connection):
+        with target_engine.begin() as conn:
+            _ensure_schema_columns(conn)
+        return
+    conn = target_engine
+    inspector = inspect(conn)
+    table_names = set(inspector.get_table_names())
+    for tbl, migrations in table_migrations.items():
+        if tbl not in table_names:
+            continue
+        existing = {col["name"] for col in inspector.get_columns(tbl)}
+        for col, ddl in migrations:
+            if col not in existing:
+                conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN {col} {ddl}"))
 
 
 def create_db_and_tables() -> None:
-    SQLModel.metadata.create_all(engine)
-    _ensure_schema_columns(engine)
+    with engine.begin() as conn:
+        if conn.dialect.name == "postgresql":
+            # Concurrent cold starts must not race to create the same tables.
+            conn.execute(text("SELECT pg_advisory_xact_lock(731048)"))
+        SQLModel.metadata.create_all(conn)
+        _ensure_schema_columns(conn)
 
 
 def seed_problems() -> None:
     """Idempotently insert or sync standardized Python exercises into DB."""
     with Session(engine) as session:
+        if engine.dialect.name == "postgresql":
+            session.execute(text("SELECT pg_advisory_xact_lock(731048)"))
         existing_by_slug = {
             p.slug: p for p in session.exec(select(Problem).where(Problem.is_custom == False)).all()
         }

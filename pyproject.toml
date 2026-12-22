@@ -10,6 +10,7 @@ dependencies = [
     "itsdangerous>=2.2.0",
     "jinja2>=3.1.4",
     "psycopg[binary]>=3.3.10",
+    "pwdlib[argon2]>=0.3.0",
     "pydantic-settings>=2.16.4",
     "python-dotenv>=1.0.0",
     "sqlmodel>=0.0.50",

@@ -8,10 +8,15 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from itsdangerous import BadData, URLSafeTimedSerializer
-from pydantic import BaseModel, Field
+from pwdlib import PasswordHash
+from pydantic import BaseModel, Field, SecretStr
+from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
+from app.db import DBSessionDep
+from app.models import StudentCredential
 
+passwords = PasswordHash.recommended()
 COOKIE = "stepwise_session"
 LIFETIME = 8 * 3600
 _guest_secret = secrets.token_urlsafe(32)
@@ -38,7 +43,7 @@ access = APIRouter(prefix="/api/access")
 
 def signer():
     return URLSafeTimedSerializer(
-        get_settings().teacher_password or _guest_secret, salt="stepwise-browser-v1"
+        get_settings().signing_key or _guest_secret, salt="stepwise-browser-v1"
     )
 
 
@@ -55,7 +60,7 @@ def check_owner(request: Request, student_code: str):
 
 
 def student_key(student_code: str) -> str:
-    secret = get_settings().teacher_password
+    secret = get_settings().signing_key
     if not secret:
         raise HTTPException(503, "Lớp học chưa mở. Bạn có thể dùng thử.")
     return hmac.digest(secret.encode(), f"student:{student_code}".encode(), "sha256").hex()[:20]
@@ -65,13 +70,33 @@ class Student(BaseModel):
     student_code: str = Field(pattern=r"^202[0-9]{6}$")
 
 
+class IssuePassword(Student):
+    access_code: SecretStr | None = Field(default=None, min_length=6, max_length=64)
+
+
 class Login(Student):
-    access_code: str = Field(max_length=64)
+    access_code: SecretStr = Field(max_length=64)
 
 
 @teacher.post("/api/dashboard/student-key")
-def issue_key(student: Student):
-    return {"access_code": student_key(student.student_code)}
+def issue_key(student: IssuePassword, db: DBSessionDep):
+    code = student.student_code
+    if student.access_code is None:
+        # Support older dashboards, but never return a stale code after a reset.
+        if db.get(StudentCredential, code):
+            raise HTTPException(409, "Đã có mật khẩu riêng. Hãy nhập mật khẩu mới để đặt lại.")
+        return {"access_code": student_key(code)}
+
+    password = student.access_code.get_secret_value()
+    if password != password.strip():
+        raise HTTPException(422, "Mật khẩu không được có khoảng trắng ở đầu hoặc cuối.")
+    db.merge(StudentCredential(student_code=code, password_hash=passwords.hash(password)))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Mật khẩu vừa thay đổi. Vui lòng thử lại.") from None
+    return {"saved": True, "student_code": code}
 
 
 def start_browser(response: Response, code: str):
@@ -87,11 +112,19 @@ def start_browser(response: Response, code: str):
 
 
 @access.post("/login")
-def login(payload: Login, response: Response):
-    if not secrets.compare_digest(
-        student_key(payload.student_code).encode(), payload.access_code.strip().encode()
-    ):
-        raise HTTPException(403, "Mã sinh viên hoặc mã truy cập chưa đúng.")
+def login(payload: Login, response: Response, db: DBSessionDep):
+    if not get_settings().teacher_password:
+        raise HTTPException(503, "Lớp học chưa mở. Bạn có thể dùng thử.")
+    credential = db.get(StudentCredential, payload.student_code)
+    password = payload.access_code.get_secret_value().strip()
+    if credential:
+        valid = passwords.verify(password, credential.password_hash)
+    else:
+        valid = secrets.compare_digest(
+            student_key(payload.student_code).encode(), password.encode()
+        )
+    if not valid:
+        raise HTTPException(403, "Mã sinh viên hoặc mật khẩu chưa đúng.")
     return start_browser(response, payload.student_code)
 
 

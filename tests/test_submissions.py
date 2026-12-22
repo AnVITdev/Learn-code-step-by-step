@@ -43,31 +43,31 @@ def test_student_submit_saves_python_file_for_teacher_view_and_download(client: 
     as_student(client, "sv_sub")
     sid = client.post(
         "/api/sessions/start",
-        json={"student_code": "sv_sub", "problem_slug": "var-celsius-to-f"},
+        json={"student_code": "sv_sub", "problem_slug": "var-time-to-seconds"},
     ).json()["session_id"]
 
     # 1. Submit buggy code (v1)
-    buggy = "def celsius_to_fahrenheit(c):\n    return round(c * 9 / (5 + 32), 2)\n"
+    buggy = "def time_to_seconds(h,m,s):\n    return h + m + s\n"
     res1 = client.post(
         "/api/submissions/submit",
         json={"session_id": sid, "code": buggy, "note": "Em thử nộp bản đầu"},
     )
     assert res1.status_code == 201
     sub1 = res1.json()["submission"]
-    assert sub1["filename"] == "sv_sub_var-celsius-to-f_v1.py"
+    assert sub1["filename"] == "sv_sub_var-time-to-seconds_v1.py"
     assert sub1["passed"] is False
     assert sub1["student_code"] == "sv_sub"
-    assert sub1["problem_slug"] == "var-celsius-to-f"
+    assert sub1["problem_slug"] == "var-time-to-seconds"
 
     # 2. Submit passing code (v2)
-    fixed = "def celsius_to_fahrenheit(c):\n    return round(c * 9 / 5 + 32, 2)\n"
+    fixed = "def time_to_seconds(h,m,s):\n    return h * 3600 + m * 60 + s\n"
     res2 = client.post(
         "/api/submissions/submit",
         json={"session_id": sid, "code": fixed},
     )
     assert res2.status_code == 201
     sub2 = res2.json()["submission"]
-    assert sub2["filename"] == "sv_sub_var-celsius-to-f_v2.py"
+    assert sub2["filename"] == "sv_sub_var-time-to-seconds_v2.py"
     assert sub2["passed"] is True
     assert sub2["passed_count"] == sub2["total_count"]
     assert res2.json()["session"]["solved"] is True
@@ -78,7 +78,7 @@ def test_student_submit_saves_python_file_for_teacher_view_and_download(client: 
     items = list_resp.json()
     assert len(items) == 2
     assert items[0]["id"] == sub2["id"]
-    assert items[0]["filename"] == "sv_sub_var-celsius-to-f_v2.py"
+    assert items[0]["filename"] == "sv_sub_var-time-to-seconds_v2.py"
     assert items[1]["id"] == sub1["id"]
 
     # 4. Teacher reads full code detail
@@ -92,7 +92,7 @@ def test_student_submit_saves_python_file_for_teacher_view_and_download(client: 
     dl_resp = client.get(f"/api/dashboard/submissions/{sub2['id']}/download")
     assert dl_resp.status_code == 200
     assert "text/x-python" in dl_resp.headers["content-type"]
-    assert 'filename="sv_sub_var-celsius-to-f_v2.py"' in dl_resp.headers["content-disposition"]
+    assert 'filename="sv_sub_var-time-to-seconds_v2.py"' in dl_resp.headers["content-disposition"]
     assert dl_resp.text == fixed
 
     # 6. Dashboard summary tracks total_submissions

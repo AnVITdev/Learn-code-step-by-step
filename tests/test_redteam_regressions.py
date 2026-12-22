@@ -62,11 +62,9 @@ def _shift_hints_back(engine, session_id: str, seconds: int = 20) -> None:
 
 
 def test_rt01_hidden_tests_do_not_leak_stdout_or_exception_details(client: TestClient):
- dev
     # func-tinh-giai-thua: public args are [5], [0], [-3]; hidden args are [1], [10], [20]
 
     as_student(client, "rt01_sv")
- main
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "rt01_sv", "problem_slug": "func-tinh-giai-thua"},
@@ -99,12 +97,9 @@ def test_rt01_hidden_tests_do_not_leak_stdout_or_exception_details(client: TestC
 def test_rt02_reask_already_unlocked_level_limited_to_2_and_checked_by_guardrail(
     client: TestClient, rt_engine
 ):
- dev
     detail = client.get("/api/problems/func-tinh-giai-thua").json()
 
-    detail = client.get("/api/problems/loop-sum-even").json()
     as_student(client, "rt02_sv")
-main
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "rt02_sv", "problem_slug": "func-tinh-giai-thua"},
@@ -162,12 +157,9 @@ def test_rt03_ip_rate_limits_prevent_student_code_switching_bypass(
     monkeypatch.setenv("RATE_LIMIT_SESSIONS_PER_MINUTE", "3")
     get_settings.cache_clear()
 
- dev
     detail = client.get("/api/problems/func-tinh-giai-thua").json()
 
-    detail = client.get("/api/problems/loop-sum-even").json()
     as_student(client, "rt03_a")
- main
     s1 = client.post(
         "/api/sessions/start",
         json={"student_code": "rt03_a", "problem_slug": "func-tinh-giai-thua"},
@@ -357,11 +349,9 @@ def test_rt06_output_guardrail_blocks_all_leak_formats(
 
 
 def test_rt07_comprehension_hides_explanation_on_wrong_and_locks_after_2_misses(client: TestClient):
- dev
     slug = "var-time-to-seconds"
 
     as_student(client, "rt07_sv")
- main
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "rt07_sv", "problem_slug": slug},
@@ -440,7 +430,7 @@ def test_rt09_static_level4_hints_do_not_leak_reference_expressions():
             function_name=p["function_name"],
             fallback_hint="FALLBACK",
         )
-        assert filtered is False or p["slug"] == "loop-is-prime", (
+        assert filtered is False, (
             f"Level 4 static hint in {p['slug']} looks too close to code: {l4}"
         )
 
@@ -465,11 +455,9 @@ def test_rt10_blocks_str_format_traversal_and_custom_eq_objects():
 
 
 def test_rt11_trace_steps_isolated_from_hidden_test_global_state(client: TestClient):
- dev
     # func-tinh-giai-thua: public arg [5], hidden args [1], [10], [20]
 
     as_student(client, "rt11_sv")
- main
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "rt11_sv", "problem_slug": "func-tinh-giai-thua"},

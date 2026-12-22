@@ -11,9 +11,9 @@ uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 - Mở [trang thực hành](http://127.0.0.1:8000/). Chọn **Dùng thử với tư cách khách** để thử 18 bài, kiểm tra code và xin gợi ý. Khách không thể nộp bài. Lịch sử khách có lưu trong DB nhưng không được tính vào thống kê lớp.
 - Mở [dashboard](http://127.0.0.1:8000/dashboard) trên trình duyệt riêng của giảng viên. Tên đăng nhập là `teacher`. Mật khẩu nằm ở dòng `TEACHER_PASSWORD` trong file `.env` của máy chạy ứng dụng. Trình duyệt có thể nhớ HTTP Basic. Khi dùng máy chung, hãy dùng cửa sổ riêng tư và đóng toàn bộ cửa sổ riêng tư sau khi dùng.
-- Chọn **Cấp mã sinh viên**, nhập MSSV có 9 chữ số bắt đầu bằng 202 và gửi riêng mã truy cập cho đúng sinh viên. Cùng một MSSV nhận cùng mã cho đến khi đổi mật khẩu giảng viên. Thay mật khẩu sẽ vô hiệu hóa toàn bộ mã và cookie hiện có. Chưa có thu hồi theo từng sinh viên.
-- Sinh viên nhập MSSV và mã truy cập, bấm **Vào lớp**. Bấm **Thoát** sau buổi học. Cookie có hạn 8 giờ. Lần đăng nhập sau sẽ khôi phục tiến độ đã lưu. Bản nháp chưa chạy có thể mất khi tải lại trang.
-- Bản sao mới có thể tạo .env từ .env.example nếu chưa có file. Khi thiếu mật khẩu, local chỉ mở chế độ khách. Tạo mật khẩu ngẫu nhiên bằng lệnh dưới đây, lưu vào .env rồi khởi động lại. Tránh ghi đè các biến đang dùng.
+- Chọn **Mật khẩu sinh viên**, nhập MSSV có 9 chữ số bắt đầu bằng 202 rồi nhập mật khẩu từ 6 đến 64 ký tự hoặc chọn **Tạo ngẫu nhiên**. Bấm **Lưu mật khẩu** và chờ xác nhận đúng MSSV trước khi gửi riêng cho sinh viên. Làm lại để đổi mật khẩu. Mã được cấp theo cách cũ vẫn dùng được tới khi đặt mật khẩu riêng. Đổi mật khẩu không đóng phiên đã đăng nhập.
+- Sinh viên nhập MSSV và mật khẩu, bấm **Vào lớp**. Bấm **Thoát** sau buổi học. Cookie có hạn 8 giờ. Lần đăng nhập sau sẽ khôi phục tiến độ đã lưu. Bản nháp chưa chạy có thể mất khi tải lại trang.
+- Bản sao mới có thể tạo .env từ .env.example nếu chưa có file. Khi thiếu mật khẩu, local chỉ mở chế độ khách. Chạy lệnh dưới đây hai lần để tạo hai giá trị riêng cho TEACHER_PASSWORD và SESSION_SECRET, lưu vào .env rồi khởi động lại. Tránh ghi đè các biến đang dùng.
 
 ```powershell
 uv run --locked python -c "import secrets; print(secrets.token_urlsafe(32))"
@@ -28,7 +28,8 @@ uv run --locked python -c "import secrets; print(secrets.token_urlsafe(32))"
 | Biến | Thiết lập |
 | --- | --- |
 | DATABASE_URL | Bắt buộc. Ví dụ `postgresql://user:password@host:5432/database?sslmode=require`. Tài khoản cần quyền tạo bảng và cập nhật schema lần đầu. |
-| TEACHER_PASSWORD | Bắt buộc. Tạo mật khẩu ngẫu nhiên riêng, ít nhất 24 ký tự ASCII. |
+| TEACHER_PASSWORD | Bắt buộc. Ít nhất 8 ký tự ASCII. Chỉ dùng mật khẩu đơn giản cho bản demo. |
+| SESSION_SECRET | Khóa ngẫu nhiên riêng, ít nhất 24 ký tự. Khi nâng cấp bản cũ, chuyển mật khẩu giảng viên ngẫu nhiên cũ sang đây trước khi đổi mật khẩu để giữ mã sinh viên đã cấp. |
 | GEMINI_API_KEY, GROQ_API_KEY | Tùy chọn. Nếu thiếu cả hai, hệ thống dùng gợi ý cục bộ. |
 | SECURE_COOKIE | Vercel tự bật. Với dịch vụ HTTPS khác, đặt true. |
 

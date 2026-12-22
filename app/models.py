@@ -7,6 +7,11 @@ from pydantic import BaseModel
 from sqlmodel import Field, SQLModel
 
 
+class StudentCredential(SQLModel, table=True):
+    student_code: str = Field(primary_key=True)
+    password_hash: str
+
+
 class Problem(SQLModel, table=True):
     """Python practice problem stored in DB (hidden tests & reference solution stay server-side)."""
 

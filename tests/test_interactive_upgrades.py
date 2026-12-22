@@ -43,13 +43,10 @@ def client(monkeypatch):
 
 
 def test_session_attempts_history_ownership_and_order(client: TestClient):
- dev
     slug = "func-tinh-giai-thua"
     detail = client.get(f"/api/problems/{slug}").json()
 
-    detail = client.get("/api/problems/loop-sum-even").json()
     as_student(client, "sv_hist")
- main
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_hist", "problem_slug": slug},
@@ -89,11 +86,9 @@ def test_session_attempts_history_ownership_and_order(client: TestClient):
 
 
 def test_progress_verified_slugs_and_student_dashboard_detail(client: TestClient):
- dev
     slug = "var-time-to-seconds"
 
     as_student(client, "sv_dash")
- main
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_dash", "problem_slug": slug},

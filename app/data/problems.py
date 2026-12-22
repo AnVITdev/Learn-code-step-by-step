@@ -646,7 +646,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Khi email đã có trong `ds_email_da_co`, hàm vẫn trả về email bị trùng.",
                 "level_2": "Cần dùng vòng lặp `while email in ds_email_da_co:` để tăng dần số thứ tự.",
                 "level_3": "Bắt đầu `stt = 1`, mỗi lần trùng thì tăng `stt += 1` và tạo lại `f\"{goc}{stt}@{ten_mien}\"`.",
-                "level_4": "Thêm vòng lặp `while email in ds_email_da_co:` ngay trước câu lệnh `return ho_ten_chuan, email`.",
+                "level_4": "Khi email đã tồn tại, tăng dần hậu tố số rồi kiểm tra lại cho tới khi địa chỉ mới không trùng.",
             }
         ],
     },
@@ -687,7 +687,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Danh sách trả về đang được sắp xếp tăng dần thay vì giảm dần.",
                 "level_2": "Hãy kiểm tra tham số thứ hai của hàm `sorted(...)`.",
                 "level_3": "Để sắp xếp giảm dần trong Python, truyền tham số `reverse=True` vào `sorted()`.",
-                "level_4": "Đổi `sorted(list(tap_hop))` thành `sorted(list(tap_hop), reverse=True)`.",
+                "level_4": "Sau khi loại phần tử trùng, hãy dùng tùy chọn sắp xếp giảm dần để số lớn nhất đứng đầu.",
             }
         ],
     },
@@ -737,7 +737,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Mọi từ trong từ điển đều có giá trị `1`, không cộng dồn khi từ lặp lại.",
                 "level_2": "Hãy kiểm tra dòng cập nhật `tan_suat[tu]` trong vòng lặp `for`.",
                 "level_3": "Dùng `tan_suat.get(tu, 0) + 1` để lấy số đếm cũ (mặc định 0) rồi cộng thêm 1.",
-                "level_4": "Đổi `tan_suat[tu] = 1` thành `tan_suat[tu] = tan_suat.get(tu, 0) + 1`.",
+                "level_4": "Với mỗi từ, lấy số lần đã ghi nhận, mặc định bằng không nếu từ mới xuất hiện, rồi tăng thêm một.",
             }
         ],
     },
@@ -912,7 +912,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Khi truyền tên tệp không tồn tại, chương trình bị dừng do lỗi `FileNotFoundError`.",
                 "level_2": "Cần bọc khối mở tệp trong cấu trúc `try ... except FileNotFoundError:`.",
                 "level_3": "Trong khối `except FileNotFoundError:`, trả về `0, 0`.",
-                "level_4": "Thêm `try:` trước `with open(...)` và `except FileNotFoundError: return 0, 0` ở cuối.",
+                "level_4": "Bọc thao tác đọc tệp trong khối xử lý ngoại lệ. Nếu không tìm thấy tệp, trả về số dòng và số từ đều bằng không.",
             }
         ],
     },
@@ -977,7 +977,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "So sánh `row[\"gia\"] >= gia_toi_thieu` gây lỗi `TypeError` vì `csv.DictReader` đọc mọi giá trị là chuỗi.",
                 "level_2": "Cần ép kiểu `row[\"gia\"]` sang số thực trước khi so sánh.",
                 "level_3": "Dùng `float(row[\"gia\"])` để hỗ trợ cả giá nguyên và giá thập phân.",
-                "level_4": "Đổi `if row[\"gia\"] >= gia_toi_thieu:` thành `if float(row[\"gia\"]) >= gia_toi_thieu:`.",
+                "level_4": "Chuyển giá đọc từ cột CSV thành số trước khi so sánh với ngưỡng giá.",
             }
         ],
     },
@@ -1084,7 +1084,7 @@ SEED_PROBLEMS: list[dict] = [
                 "level_1": "Dù đã đặt đúng `random.seed(seed)`, kết quả vẫn không khớp với test mẫu.",
                 "level_2": "Thứ tự gọi các hàm sinh số ngẫu nhiên sẽ ảnh hưởng trực tiếp đến chuỗi số sinh ra.",
                 "level_3": "Phải gọi `random.random()` trước rồi mới gọi `random.uniform(0.8, 1.2)`.",
-                "level_4": "Đảo dòng `is_success = random.random() < p` lên trước dòng `gia_tri = math.ceil(random.uniform(0.8, 1.2) * mu)`.",
+                "level_4": "Ở mỗi lượt, hãy rút số ngẫu nhiên xác định trạng thái trước rồi mới tạo giá trị giao dịch.",
             }
         ],
     },
