@@ -28,7 +28,7 @@ def client(tmp_path, monkeypatch):
 
 def start(client, code):
     return client.post(
-        "/api/sessions/start", json={"student_code": code, "problem_slug": "var-celsius-to-f"}
+        "/api/sessions/start", json={"student_code": code, "problem_slug": "var-time-to-seconds"}
     )
 
 
@@ -57,7 +57,7 @@ def test_no_partial_student(client, invalid):
 def test_guest_separation_and_class_totals(client):
     first = client.post("/api/access/guest").json()["student_code"]
     sid = start(client, first).json()["session_id"]
-    payload = {"session_id": sid, "code": "def celsius_to_fahrenheit(c): return c"}
+    payload = {"session_id": sid, "code": "def time_to_seconds(h,m,s): return h"}
     assert client.post("/api/code/run", json=payload).status_code == 200
     assert client.post("/api/hints/request", json={"session_id": sid}).json()["granted"]
     assert client.post("/api/submissions/submit", json=payload).status_code == 403
@@ -88,7 +88,7 @@ def test_private_classroom(client):
         == 403
     )
     sid = login(client)
-    payload = {"session_id": sid, "code": "def celsius_to_fahrenheit(c): return c"}
+    payload = {"session_id": sid, "code": "def time_to_seconds(h,m,s): return h"}
     sub = client.post("/api/submissions/submit", json=payload).json()["submission"]
     download = f"/api/submissions/{sub['id']}/download"
     assert client.get(download).text == payload["code"]
@@ -243,7 +243,7 @@ def test_parallel_submission_versions_and_filter(client):
     def submit(_):
         result = client.post(
             "/api/submissions/submit",
-            json={"session_id": sid, "code": "def celsius_to_fahrenheit(c): return c"},
+            json={"session_id": sid, "code": "def time_to_seconds(h,m,s): return h"},
         )
         assert result.status_code == 201
         return result.json()["submission"]["filename"]
@@ -252,16 +252,90 @@ def test_parallel_submission_versions_and_filter(client):
         files = list(pool.map(submit, range(3)))
     assert len(set(files)) == 3
     other = client.post(
-        "/api/sessions/start", json={"student_code": "202123456", "problem_slug": "loop-sum-even"}
+        "/api/sessions/start",
+        json={"student_code": "202123456", "problem_slug": "func-tinh-giai-thua"},
     ).json()["session_id"]
     assert (
         client.post(
             "/api/submissions/submit",
-            json={"session_id": other, "code": "def sum_even(n): return n"},
+            json={"session_id": other, "code": "def factorial(n): return n"},
         ).status_code
         == 201
     )
     rows = client.get(
-        "/api/dashboard/submissions?limit=1&problem_slug=var-celsius-to-f", auth=TEACHER
+        "/api/dashboard/submissions?limit=1&problem_slug=var-time-to-seconds", auth=TEACHER
     ).json()
     assert len(rows) == 1 and rows[0]["filename"].endswith("_v3.py")
+
+
+def test_custom_password_reset_and_legacy_code(client):
+    from sqlmodel import Session
+
+    from app.models import StudentCredential
+
+    target = {"student_code": "202456789"}
+    url = "/api/dashboard/student-key"
+    legacy = client.post(url, auth=TEACHER, json=target).json()["access_code"]
+    custom = dict(target, access_code="123456")
+    assert client.post(url, json=custom).status_code == 401
+    assert client.post(url, auth=TEACHER, json=dict(target, access_code="123")).status_code == 422
+    result = client.post(url, auth=TEACHER, json=custom)
+    assert result.json() == {**target, "saved": True}
+    assert client.post(url, auth=TEACHER, json=target).status_code == 409
+    with Session(database.engine) as db:
+        row = db.get(StudentCredential, target["student_code"])
+        assert row.password_hash.startswith("$argon2") and row.password_hash != "123456"
+    login_url = "/api/access/login"
+    assert client.post(login_url, json=dict(target, access_code=legacy)).status_code == 403
+    assert client.post(login_url, json=custom).status_code == 200
+    sid = start(client, target["student_code"]).json()["session_id"]
+    client.post("/api/access/logout")
+    replacement = dict(target, access_code="654321")
+    assert client.post(url, auth=TEACHER, json=replacement).status_code == 200
+    assert client.post(login_url, json=custom).status_code == 403
+    assert client.post(login_url, json=replacement).status_code == 200
+    assert start(client, target["student_code"]).json()["session_id"] == sid
+
+
+def test_catalog_replaces_old_seeds_without_deleting_history(client):
+    from sqlmodel import Session
+
+    from app.data.problems import SEED_PROBLEMS
+    from app.models import PracticeSession
+
+    code = "202123456"
+    login(client, code)
+    with Session(database.engine) as db:
+        old = Problem(
+            slug="var-celsius-to-f",
+            title="Old",
+            topic="Old",
+            description="Old",
+            function_name="old",
+            starter_code="",
+            reference_solution="",
+            public_tests_json="[]",
+            hidden_tests_json="[]",
+        )
+        db.add(old)
+        db.flush()
+        prior = PracticeSession(student_code=code, problem_id=old.id, solved=True)
+        db.add(prior)
+        sid = prior.id
+        db.commit()
+    expected = {item["slug"] for item in SEED_PROBLEMS}
+    assert {item["slug"] for item in client.get("/api/problems").json()} == expected
+    assert client.get("/api/problems/var-celsius-to-f").status_code == 404
+    assert client.get("/health").json()["problems_seeded"] == 18
+    stats = client.get("/api/dashboard/summary", auth=TEACHER).json()
+    assert stats["total_problems"] == 18 and stats["total_sessions"] == 1
+    assert client.get(f"/api/students/{code}/progress").json()["solved_count"] == 0
+    with Session(database.engine) as db:
+        assert db.get(PracticeSession, sid).solved
+
+
+def test_demo_password_needs_separate_signing_key():
+    with pytest.raises(RuntimeError, match="SESSION_SECRET"):
+        Settings(teacher_password="demo1234", session_secret="")
+    settings = Settings(teacher_password="demo1234", session_secret="a-different-key-for-signing")
+    assert settings.signing_key != settings.teacher_password

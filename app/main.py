@@ -21,7 +21,7 @@ from app.access import access, check_owner, teacher
 from app.checker.ast_guard import normalized_code_hash
 from app.checker.sandbox import run_in_sandbox
 from app.config import get_settings
-from app.data.problems import COMPREHENSION_CHECKS
+from app.data.problems import COMPREHENSION_CHECKS, SEED_PROBLEMS
 from app.db import DBSessionDep, create_db_and_tables, seed_problems
 from app.models import (
     AttemptHistoryItem,
@@ -68,6 +68,18 @@ from app.tutor.state_machine import (
     record_ip_comprehension_lock,
 )
 
+# Keep previous cohorts' rows and submissions, but only offer the current syllabus.
+STANDARD_SLUGS = tuple(item["slug"] for item in SEED_PROBLEMS)
+
+
+def _standard():
+    return (Problem.is_custom == False) & Problem.slug.in_(STANDARD_SLUGS)
+
+
+def _catalog():
+    return _standard() | (Problem.is_custom == True)
+
+
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
@@ -99,7 +111,7 @@ async def add_security_headers(request: Request, call_next):
 
 @app.get("/health")
 def health(db: DBSessionDep) -> dict[str, object]:
-    problems_count = db.exec(select(func.count()).select_from(Problem)).one()
+    problems_count = db.exec(select(func.count()).select_from(Problem).where(_standard())).one()
     settings = get_settings()
     return {
         "status": "ok",
@@ -149,9 +161,9 @@ def list_problems(
         raise HTTPException(403, "Dùng dashboard để xem toàn bộ bài tập.")
     if student_code:
         check_owner(request, student_code)
-        stmt = stmt.where((Problem.is_custom == False) | (Problem.created_by == student_code))
+        stmt = stmt.where(_standard() | ((Problem.is_custom == True) & (Problem.created_by == student_code)))
     else:
-        stmt = stmt.where(Problem.is_custom == False)
+        stmt = stmt.where(_standard())
     problems = db.exec(stmt).all()
 
     return [
@@ -224,7 +236,7 @@ def delete_custom_problem(
     db: DBSessionDep,
     student_code: str = Query(default="", max_length=40),
 ) -> dict[str, object]:
-    problem = db.exec(select(Problem).where(Problem.slug == slug)).first()
+    problem = db.exec(select(Problem).where(_catalog(), Problem.slug == slug)).first()
     if not problem or not problem.is_custom:
         raise HTTPException(status_code=404, detail="Không tìm thấy đề bài tự đưa lên.")
     check_owner(request, student_code)
@@ -260,7 +272,7 @@ def delete_custom_problem(
 
 @app.get("/api/problems/{slug}", response_model=ProblemPublic)
 def get_problem(slug: str, request: Request, db: DBSessionDep) -> ProblemPublic:
-    problem = db.exec(select(Problem).where(Problem.slug == slug)).first()
+    problem = db.exec(select(Problem).where(_catalog(), Problem.slug == slug)).first()
     if not problem:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
     if problem.is_custom:
@@ -280,7 +292,7 @@ def get_student_progress(
 ) -> StudentProgressResponse:
     check_owner(request, student_code)
     problems = db.exec(select(Problem).where(
-        (Problem.is_custom == False) | (Problem.created_by == student_code)
+        _standard() | ((Problem.is_custom == True) & (Problem.created_by == student_code))
     )).all()
     standard_problems = [p for p in problems if not p.is_custom]
     custom_owned = [p for p in problems if p.is_custom and p.created_by == student_code]
@@ -321,7 +333,7 @@ def start_session(
     student_code = payload.student_code
     check_owner(request, student_code)
 
-    problem = db.exec(select(Problem).where(Problem.slug == payload.problem_slug)).first()
+    problem = db.exec(select(Problem).where(_catalog(), Problem.slug == payload.problem_slug)).first()
     if not problem or problem.id is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
 
@@ -783,11 +795,16 @@ def request_hint(
     )
 
 
+def _active_session():
+    return PracticeSession.problem_id.in_(select(Problem.id).where(_catalog()))
+
+
 def _activity_counts(db: DBSessionDep, student_code: str | None = None):
     # Count in SQL so dashboard refreshes never materialize submitted code or prompts.
     students = PracticeSession.student_code.not_like("guest-%")
     if student_code is not None:
         students = PracticeSession.student_code == student_code
+    students = students & _active_session()
     attempts = db.exec(
         select(SubmissionAttempt.session_id, func.count())
         .join(PracticeSession).where(students).group_by(SubmissionAttempt.session_id)
@@ -802,10 +819,10 @@ def _activity_counts(db: DBSessionDep, student_code: str | None = None):
 
 @teacher.get("/api/dashboard/summary", response_model=DashboardSummaryResponse)
 def dashboard_summary(db: DBSessionDep) -> DashboardSummaryResponse:
-    students = PracticeSession.student_code.not_like("guest-%")
+    students = PracticeSession.student_code.not_like("guest-%") & _active_session()
     problems = db.exec(
         select(Problem).where(
-            (Problem.created_by == None) | Problem.created_by.not_like("guest-%")
+            _catalog(), (Problem.created_by == None) | Problem.created_by.not_like("guest-%")
         ).order_by(Problem.id)
     ).all()
     sessions = db.exec(select(PracticeSession).where(students)).all()
@@ -900,7 +917,7 @@ def get_student_detail(
 ) -> StudentDetailResponse:
     rows = db.exec(
         select(PracticeSession, Problem).join(Problem)
-        .where(PracticeSession.student_code == student_code)
+        .where(_catalog(), PracticeSession.student_code == student_code)
         .order_by(PracticeSession.updated_at.desc())
     ).all()
     attempts_by_session, injections_by_session = _activity_counts(db, student_code)

@@ -66,13 +66,14 @@ Open in your browser:
 - **Student Workspace**: `http://127.0.0.1:8000`
 - **Instructor Dashboard**: `http://127.0.0.1:8000/dashboard`
 
-**Class access** — Guests can practice immediately. To submit, use a nine-digit student ID beginning with 202 and an instructor-issued key. Instructors sign in at `/dashboard` as `teacher` using `TEACHER_PASSWORD` from `.env`, then select **Cấp mã sinh viên**. [Deployment notes in Vietnamese](docs/vi/CLASSROOM.md).
+**Class access** — Guests can practice immediately. To submit, use a nine-digit student ID beginning with 202 and an instructor-assigned password. Instructors sign in at `/dashboard` as `teacher` using `TEACHER_PASSWORD` from `.env`, then select **Mật khẩu sinh viên**. [Deployment notes in Vietnamese](docs/vi/CLASSROOM.md).
 
 ## Deploy to Vercel (Free Tier)
 This repo includes `vercel.json` and `requirements.txt` ready for Vercel:
 1. Import `AnVITdev/Learn-code-step-by-step` on [vercel.com](https://vercel.com/new).
 2. In **Environment Variables**, add:
-   - `TEACHER_PASSWORD` — A random password of at least 24 characters, unique to this deployment.
+   - `TEACHER_PASSWORD` — A unique password of at least 8 characters.
+   - `SESSION_SECRET` — A separate random signing secret of at least 24 characters.
    - `DATABASE_URL`: Your **Supabase PostgreSQL** connection string (`postgresql://...`) — *required on Vercel since serverless disk is read-only/ephemeral*.
    - `GEMINI_API_KEY`: Your Google AI Studio Free key (optional).
    - `GROQ_API_KEY`: Your GroqCloud Free key (optional).

@@ -753,6 +753,21 @@
         scroll-behavior: auto !important;
       }
     }
+    #passwordDialog {
+      width: min(420px, 94vw); margin: auto; padding: 24px;
+      border: 1px solid var(--border); border-radius: var(--radius-lg);
+      background: var(--surface); color: var(--ink); box-shadow: var(--overlay-shadow);
+    }
+    #passwordDialog::backdrop { background: rgba(15,23,42,.55); }
+    #passwordForm { display: grid; gap: 12px; font-size: 14px; }
+    #passwordForm h2 { font-size: 19px; margin: 0; }
+    #passwordForm label { display: grid; gap: 6px; font-weight: 500; }
+    #passwordForm .field { font-size: 16px; min-width: 0; width: 100%; height: 42px; }
+    #passwordForm .pw-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    #passwordForm small { color: var(--ink-secondary); line-height: 1.5; }
+    #passwordForm output { color: var(--ok); }
+    #passwordForm output:empty { display: none; }
+    #passwordForm output.error { color: var(--err); }
   </style>
 </head>
 <body>
@@ -891,11 +906,11 @@
           </svg>
           <span class="nav-label">Trang thực hành</span>
         </a>
-        <button type="button" class="nav-item" id="issueKey" title="Cấp mã sinh viên">
+        <button type="button" class="nav-item" id="issueKey" title="Mật khẩu sinh viên">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 13a6 6 0 1 0-3-3L3 18v3h4v-3h3v-2h1z"/><circle cx="16" cy="7" r="1"/>
           </svg>
-          <span class="nav-label">Cấp mã sinh viên</span>
+          <span class="nav-label">Mật khẩu sinh viên</span>
         </button>
         <a href="/api/dashboard/export.csv" class="nav-item" title="Tải bảng tổng hợp CSV">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1141,19 +1156,77 @@
     </div>
   </div>
 
+  <dialog id="passwordDialog" aria-labelledby="passwordTitle">
+    <form id="passwordForm">
+      <h2 id="passwordTitle">Mật khẩu sinh viên</h2>
+      <label>Mã sinh viên
+        <input id="targetStudent" name="student_code" class="field" inputmode="numeric"
+          autocomplete="off" placeholder="202xxxxxx" pattern="202[0-9]{6}"
+          title="9 chữ số bắt đầu bằng 202" maxlength="9" required>
+      </label>
+      <label>Mật khẩu mới
+        <input id="newPassword" name="access_code" class="field" type="password"
+          autocomplete="new-password" placeholder="Từ 6 đến 64 ký tự" minlength="6" maxlength="64" required>
+      </label>
+      <div class="pw-actions">
+        <button id="showPassword" class="btn btn-sm" type="button">Hiện mật khẩu</button>
+        <button id="generatePassword" class="btn btn-sm" type="button">Tạo ngẫu nhiên</button>
+      </div>
+      <small>Nhập mật khẩu bạn muốn cấp hoặc tạo ngẫu nhiên. Khi lưu, mật khẩu cũ sẽ hết hiệu lực. Hãy gửi mật khẩu mới cho đúng sinh viên.</small>
+      <output id="passwordStatus" role="status"></output>
+      <div class="pw-actions">
+        <button id="closePassword" class="btn" type="button">Đóng</button>
+        <button id="savePassword" class="btn btn-primary" type="submit">Lưu mật khẩu</button>
+      </div>
+    </form>
+  </dialog>
   <script>
-    document.getElementById("issueKey").onclick = async () => {
-      const code = prompt("Nhập mã sinh viên gồm 9 chữ số, bắt đầu bằng 202");
-      if (code === null) return;
-      if (!/^202[0-9]{6}$/.test(code.trim())) return alert("Mã sinh viên chưa đúng.");
+    const passwordDialog = document.getElementById("passwordDialog");
+    const passwordForm = document.getElementById("passwordForm");
+    const newPassword = document.getElementById("newPassword");
+    const passwordStatus = document.getElementById("passwordStatus");
+    const showPassword = document.getElementById("showPassword");
+    function setPasswordVisible(visible) {
+      newPassword.type = visible ? "text" : "password";
+      showPassword.textContent = visible ? "Ẩn mật khẩu" : "Hiện mật khẩu";
+    }
+    document.getElementById("issueKey").onclick = () => passwordDialog.showModal();
+    document.getElementById("closePassword").onclick = () => passwordDialog.close();
+    passwordDialog.onclose = () => {
+      passwordForm.reset();
+      passwordStatus.textContent = "";
+      setPasswordVisible(false);
+    };
+    passwordForm.oninput = () => { passwordStatus.textContent = ""; };
+    showPassword.onclick = () => setPasswordVisible(newPassword.type === "password");
+    document.getElementById("generatePassword").onclick = () => {
+      newPassword.value = Array.from(crypto.getRandomValues(new Uint8Array(6)),
+        n => n.toString(16).padStart(2, "0")).join("");
+      setPasswordVisible(true);
+      passwordStatus.textContent = "";
+    };
+    passwordForm.onsubmit = async event => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(passwordForm));
+      const fields = Array.from(passwordForm.elements);
+      passwordStatus.className = "";
+      passwordStatus.textContent = "Đang lưu…";
+      passwordDialog.oncancel = e => e.preventDefault();
+      fields.forEach(field => field.disabled = true);
       try {
+        if (data.access_code.trim() !== data.access_code) throw new Error("Bỏ khoảng trắng ở đầu và cuối mật khẩu.");
         const response = await fetch("/api/dashboard/student-key", {
-          method: "POST", headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({student_code: code.trim()})
+          method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)
         });
-        if (!response.ok) throw new Error();
-        prompt("Chỉ chia sẻ mã truy cập này với sinh viên " + code.trim(), (await response.json()).access_code);
-      } catch { alert("Không cấp được mã. Hãy kiểm tra quyền giảng viên."); }
+        if (!response.ok || !(await response.json()).saved) throw new Error("Chưa lưu được. Kiểm tra mã sinh viên, mật khẩu và quyền giảng viên.");
+        passwordStatus.textContent = "Đã lưu mật khẩu cho " + data.student_code + ".";
+      } catch (err) {
+        passwordStatus.className = "error";
+        passwordStatus.textContent = err.message;
+      } finally {
+        fields.forEach(field => field.disabled = false);
+        passwordDialog.oncancel = null;
+      }
     };
     const appShell = document.getElementById("appShell");
     const dashSidebar = document.getElementById("dashSidebar");

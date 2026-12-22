@@ -15,11 +15,16 @@ class Settings(BaseSettings):
     groq_model: str = "llama-3.3-70b-versatile"
     database_url: str = "sqlite:///./stepwise.db"
     teacher_password: str = ""
+    session_secret: str = ""
     secure_cookie: bool = False
 
     def model_post_init(self, context, /):
-        if self.teacher_password and len(self.teacher_password.strip()) < 24:
-            raise RuntimeError("TEACHER_PASSWORD must contain at least 24 characters")
+        if self.teacher_password and len(self.teacher_password.strip()) < 8:
+            raise RuntimeError("TEACHER_PASSWORD must contain at least 8 characters")
+        if (self.session_secret or self.teacher_password) and len(self.signing_key.strip()) < 24:
+            raise RuntimeError(
+                "Set SESSION_SECRET to a separate random value of at least 24 characters"
+            )
         if os.getenv("VERCEL"):
             if not self.database_url.startswith(
                 ("postgres://", "postgresql://", "postgresql+psycopg://")
@@ -34,6 +39,11 @@ class Settings(BaseSettings):
     hint_cooldown_seconds: int = 15
     max_comprehension_wrong_attempts: int = 2
     sandbox_timeout_seconds: float = 2.0
+
+    @property
+    def signing_key(self) -> str:
+        # Legacy deployments used a long random teacher password for both purposes.
+        return self.session_secret or self.teacher_password
 
 
 @lru_cache

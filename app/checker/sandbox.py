@@ -78,6 +78,14 @@ def values_equal(actual, expected):
 
 def _make_virtual_open(files_map):
     def _virtual_open(path, mode="r", encoding="utf-8", *args, **kwargs):
+        if mode in ("w", "wt"):
+            # Output stays inside this test case, including the CSV and JSON exercises.
+            class VirtualWriter(io.StringIO):
+                def close(self):
+                    if not self.closed:
+                        files_map[path] = self.getvalue()
+                    super().close()
+            return VirtualWriter()
         if any(flag in mode for flag in ("w", "a", "x", "+")):
             raise PermissionError("Không cho phép ghi tệp trong sandbox.")
         if path not in files_map:

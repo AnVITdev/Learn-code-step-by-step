@@ -107,16 +107,20 @@ def _has_dunder_format_str(node: ast.AST) -> bool:
         isinstance(node, ast.Call)
         and isinstance(node.func, ast.Attribute)
         and node.func.attr == "format"
+        and isinstance(node.func.value, ast.Constant)
+        and isinstance(node.func.value.value, str)
+        and "__" in node.func.value.value
     ):
-        if isinstance(node.func.value, ast.Constant) and isinstance(node.func.value.value, str):
-            if "__" in node.func.value.value:
-                return True
+        return True
     for sub in ast.walk(node):
         if isinstance(sub, ast.Attribute) and sub.attr.startswith("__"):
             return True
-        if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
-            if "__" in sub.value and ("{" in sub.value or "}" in sub.value):
-                return True
+        if (
+            isinstance(sub, ast.Constant)
+            and isinstance(sub.value, str)
+            and ("__" in sub.value and ("{" in sub.value or "}" in sub.value))
+        ):
+            return True
     return False
 
 
@@ -294,16 +298,17 @@ def analyze_student_ast(
                             diagnostic_tag="security_violation",
                         )
 
-        elif isinstance(node, (ast.JoinedStr, ast.FormattedValue)):
-            if _has_dunder_format_str(node):
-                return AstCheckResult(
-                    ok=False,
-                    error_type="SecurityViolation",
-                    error_line=node.lineno,
-                    error_detail="Biểu thức định dạng chuỗi chứa truy cập thuộc tính không hợp lệ.",
-                    ast_hint="Kiểm tra lại biểu thức trong f-string hoặc `.format()`.",
-                    diagnostic_tag="security_violation",
-                )
+        elif isinstance(node, (ast.JoinedStr, ast.FormattedValue)) and (
+            _has_dunder_format_str(node)
+        ):
+            return AstCheckResult(
+                ok=False,
+                error_type="SecurityViolation",
+                error_line=node.lineno,
+                error_detail="Biểu thức định dạng chuỗi chứa truy cập thuộc tính không hợp lệ.",
+                ast_hint="Kiểm tra lại biểu thức trong f-string hoặc `.format()`.",
+                diagnostic_tag="security_violation",
+            )
 
     if not diagnostic_tag and has_function_def and return_count == 0:
         diagnostic_tag = "missing_return"
@@ -364,12 +369,13 @@ def _strip_dead_or_trivial_nodes(node: ast.AST) -> ast.AST | None:
             return self.generic_visit(assign_node)
 
         def visit_Name(self, name_node: ast.Name) -> ast.AST:
-            if isinstance(name_node.ctx, (ast.Load, ast.Store, ast.Del)):
-                if name_node.id not in FORBIDDEN_BUILTINS and not name_node.id.startswith("__"):
-                    return ast.copy_location(
-                        ast.Name(id="_v", ctx=name_node.ctx),
-                        name_node,
-                    )
+            if isinstance(name_node.ctx, (ast.Load, ast.Store, ast.Del)) and (
+                name_node.id not in FORBIDDEN_BUILTINS and not name_node.id.startswith("__")
+            ):
+                return ast.copy_location(
+                    ast.Name(id="_v", ctx=name_node.ctx),
+                    name_node,
+                )
             return name_node
 
     return _Normalizer().visit(node)
@@ -384,10 +390,11 @@ def normalized_code_hash(code: str, function_name: str | None = None) -> str:
 
     target_fn = None
     for item in tree.body:
-        if isinstance(item, ast.FunctionDef):
-            if function_name is None or item.name == function_name:
-                target_fn = item
-                break
+        if isinstance(item, ast.FunctionDef) and (
+            function_name is None or item.name == function_name
+        ):
+            target_fn = item
+            break
 
     if target_fn is None:
         return hashlib.sha256(code.encode("utf-8")).hexdigest()
