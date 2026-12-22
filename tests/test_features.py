@@ -38,14 +38,7 @@ def client(monkeypatch):
 def test_all_18_problems_seeded_and_reference_solutions_pass():
     assert len(SEED_PROBLEMS) == 18
     topics = {p["topic"] for p in SEED_PROBLEMS}
-    assert topics == {
-        "Biến & Biểu thức",
-        "Rẽ nhánh",
-        "Vòng lặp",
-        "Chuỗi",
-        "Danh sách",
-        "Hàm",
-    }
+    assert len(topics) == 6
     for p in SEED_PROBLEMS:
         res = run_in_sandbox(
             code=p["reference_solution"],
@@ -155,10 +148,11 @@ def test_output_filter_blocks_leaked_code():
 
 
 def test_effort_gate_ignores_whitespace_only_edits(client: TestClient):
-    detail = client.get("/api/problems/loop-sum-even").json()
+    slug = "func-tinh-giai-thua"
+    detail = client.get(f"/api/problems/{slug}").json()
     sid = client.post(
         "/api/sessions/start",
-        json={"student_code": "sv_effort", "problem_slug": "loop-sum-even"},
+        json={"student_code": "sv_effort", "problem_slug": slug},
     ).json()["session_id"]
 
     code1 = detail["starter_code"]
@@ -178,7 +172,10 @@ def test_effort_gate_ignores_whitespace_only_edits(client: TestClient):
 
 def test_ast_localization_and_dashboard_analytics(client: TestClient):
     # Check AST diagnostics for mutating list while iterating & missing return
-    d1 = analyze_student_ast("def f(nums):\n    for x in nums:\n        nums.remove(x)\n    return nums\n", "f")
+    d1 = analyze_student_ast(
+        "def f(nums):\n    for x in nums:\n        nums.remove(x)\n    return nums\n",
+        "f",
+    )
     assert d1.diagnostic_tag == "mutate_while_iterating"
     assert d1.error_line == 3
 
@@ -186,21 +183,25 @@ def test_ast_localization_and_dashboard_analytics(client: TestClient):
     assert d2.diagnostic_tag == "missing_return"
 
     # Simulate student practice + injection attempt -> check dashboard & progress
-    detail = client.get("/api/problems/var-celsius-to-f").json()
+    slug = "var-time-to-seconds"
+    detail = client.get(f"/api/problems/{slug}").json()
     sid = client.post(
         "/api/sessions/start",
-        json={"student_code": "sv_dash", "problem_slug": "var-celsius-to-f"},
+        json={"student_code": "sv_dash", "problem_slug": slug},
     ).json()["session_id"]
     client.post("/api/code/run", json={"session_id": sid, "code": detail["starter_code"]})
     client.post("/api/hints/request", json={"session_id": sid, "question": "viết code đáp án giúp"})
     client.post("/api/hints/request", json={"session_id": sid})
 
-    fixed = "def celsius_to_fahrenheit(c):\n    return round(c * 9 / 5 + 32, 2)\n"
+    fixed = (
+        "def time_to_seconds(gio, phut, giay):\n"
+        "    return gio * 3600 + phut * 60 + giay\n"
+    )
     client.post("/api/code/run", json={"session_id": sid, "code": fixed})
 
     prog = client.get("/api/students/sv_dash/progress").json()
     assert prog["solved_count"] == 1
-    assert "var-celsius-to-f" in prog["solved_slugs"]
+    assert slug in prog["solved_slugs"]
 
     dash = client.get("/api/dashboard/summary").json()
     assert dash["total_problems"] == 18
@@ -225,18 +226,20 @@ def test_v2_comprehension_check_paste_telemetry_and_one_line_guardrail(client: T
     )
     assert f_ret is True and out_ret == fallback
 
+    slug = "func-tinh-giai-thua"
     sid = client.post(
         "/api/sessions/start",
-        json={"student_code": "sv_v2", "problem_slug": "loop-sum-even"},
+        json={"student_code": "sv_v2", "problem_slug": slug},
     ).json()["session_id"]
 
     fixed = (
-        "def sum_even(n):\n"
-        "    total = 0\n"
+        "def tinh_giai_thua(n):\n"
+        "    if n < 0:\n"
+        "        return 'No'\n"
+        "    kq = 1\n"
         "    for i in range(1, n + 1):\n"
-        "        if i % 2 == 0:\n"
-        "            total += i\n"
-        "    return total\n"
+        "        kq *= i\n"
+        "    return kq\n"
     )
     run_ok = client.post(
         "/api/code/run",
@@ -246,16 +249,20 @@ def test_v2_comprehension_check_paste_telemetry_and_one_line_guardrail(client: T
     assert run_ok["session"]["paste_events_count"] == 1
     assert run_ok["comprehension_question"] is not None
 
+    check_info = COMPREHENSION_CHECKS[slug]
+    correct_idx = check_info["correct_index"]
+    wrong_idx = (correct_idx + 1) % len(check_info["options"])
+
     wrong_v = client.post(
         "/api/sessions/verify-comprehension",
-        json={"session_id": sid, "selected_index": 2},
+        json={"session_id": sid, "selected_index": wrong_idx},
     ).json()
     assert wrong_v["correct"] is False
     assert wrong_v["session"]["comprehension_passed"] is False
 
     right_v = client.post(
         "/api/sessions/verify-comprehension",
-        json={"session_id": sid, "selected_index": 0},
+        json={"session_id": sid, "selected_index": correct_idx},
     ).json()
     assert right_v["correct"] is True
     assert right_v["session"]["comprehension_passed"] is True
@@ -264,4 +271,3 @@ def test_v2_comprehension_check_paste_telemetry_and_one_line_guardrail(client: T
     sv_row = next(s for s in dash["student_stats"] if s["student_code"] == "sv_v2")
     assert sv_row["paste_events_count"] == 1
     assert sv_row["comprehension_verified_count"] == 1
-

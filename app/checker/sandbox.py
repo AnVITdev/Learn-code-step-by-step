@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from app.checker.ast_guard import analyze_student_ast
 from app.config import get_settings
 
-_RUNNER_SCRIPT = r'''
+_RUNNER_SCRIPT = r"""
 import copy, io, json, math, sys, traceback
 
 SAFE_BUILTINS = {
@@ -23,6 +23,7 @@ SAFE_BUILTINS = {
     "True": True, "False": False, "None": None,
     "Exception": Exception, "ValueError": ValueError, "TypeError": TypeError,
     "IndexError": IndexError, "KeyError": KeyError, "ZeroDivisionError": ZeroDivisionError,
+    "FileNotFoundError": FileNotFoundError, "OSError": OSError, "PermissionError": PermissionError,
 }
 
 def safe_repr(val, limit=60):
@@ -75,6 +76,20 @@ def values_equal(actual, expected):
         )
     return actual == expected
 
+def _make_virtual_open(files_map):
+    def _virtual_open(path, mode="r", encoding="utf-8", *args, **kwargs):
+        if any(flag in mode for flag in ("w", "a", "x", "+")):
+            raise PermissionError("Không cho phép ghi tệp trong sandbox.")
+        if path not in files_map:
+            raise FileNotFoundError(f"No such file: {path}")
+        content = files_map[path]
+        if "b" in mode:
+            data = content.encode(encoding or "utf-8") if isinstance(content, str) else content
+            return io.BytesIO(data)
+        text = content.decode(encoding or "utf-8") if isinstance(content, bytes) else content
+        return io.StringIO(text)
+    return _virtual_open
+
 def main():
     try:
         import resource
@@ -88,6 +103,15 @@ def main():
         sys.set_int_max_str_digits(4300)
     except Exception:
         pass
+
+    def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name in ("unicodedata", "csv", "json", "random", "math"):
+            return __import__(name, globals, locals, fromlist, level)
+        raise ImportError(f"__import__ not allowed for module '{name}'")
+
+    runner_builtins = dict(SAFE_BUILTINS)
+    runner_builtins["__import__"] = _safe_import
+
     real_stdout = sys.stdout
     buf = io.StringIO()
     sys.stdout = buf
@@ -95,8 +119,9 @@ def main():
     code = payload["code"]
     fn_name = payload["function_name"]
     tests = payload["tests"]
+    has_virtual_files = any("files" in t for t in tests)
 
-    ns_public = {"__builtins__": SAFE_BUILTINS}
+    ns_public = {"__builtins__": runner_builtins}
     try:
         compiled = compile(code, "<student_code>", "exec")
         exec(compiled, ns_public, ns_public)
@@ -139,26 +164,39 @@ def main():
     first_error_line = None
     first_error_detail = ""
     first_public_fail_args = None
+    first_public_fail_kwargs = None
+    first_public_fail_files = None
+
+    def _format_inputs(args_list, kwargs_dict):
+        parts = [safe_repr(a, 40) for a in args_list]
+        parts.extend(f"{k}={safe_repr(v, 40)}" for k, v in kwargs_dict.items())
+        return ", ".join(parts)
 
     def _run_case(idx, t, fn_obj, capture_stdout):
-        nonlocal first_fail_idx, first_error_type, first_error_line, first_error_detail, first_public_fail_args
+        nonlocal first_fail_idx, first_error_type, first_error_line, first_error_detail
+        nonlocal first_public_fail_args, first_public_fail_kwargs, first_public_fail_files
         is_hidden = bool(t.get("is_hidden", False))
-        args = copy.deepcopy(t["args"])
+        args = copy.deepcopy(t.get("args", []))
+        kwargs = copy.deepcopy(t.get("kwargs", {}))
+        files_map = copy.deepcopy(t.get("files") or {})
         expected = t["expected"]
         item = {
             "name": f"Test ẩn #{idx + 1}" if is_hidden else f"Test #{idx + 1}",
             "is_hidden": is_hidden,
             "passed": False,
-            "input_repr": "(ẩn)" if is_hidden else ", ".join(safe_repr(a, 40) for a in args),
+            "input_repr": "(ẩn)" if is_hidden else _format_inputs(args, kwargs),
             "expected_repr": "(ẩn)" if is_hidden else safe_repr(expected),
             "actual_repr": "",
             "error": "",
         }
+        prev_open = runner_builtins.get("open")
         try:
+            if has_virtual_files:
+                runner_builtins["open"] = _make_virtual_open(files_map)
             if not capture_stdout:
                 sys.stdout = io.StringIO()
             try:
-                actual = fn_obj(*args)
+                actual = fn_obj(*args, **kwargs)
             finally:
                 if not capture_stdout:
                     sys.stdout = buf
@@ -169,7 +207,9 @@ def main():
                     "(ẩn nếu sai)" if is_hidden else f"<Kiểu không hợp lệ: {type(actual).__name__}>"
                 )
                 if not is_hidden and first_public_fail_args is None:
-                    first_public_fail_args = copy.deepcopy(t["args"])
+                    first_public_fail_args = copy.deepcopy(t.get("args", []))
+                    first_public_fail_kwargs = copy.deepcopy(t.get("kwargs", {}))
+                    first_public_fail_files = copy.deepcopy(t.get("files") or {})
                 if first_fail_idx is None:
                     first_fail_idx = idx
                     first_error_type = "TypeError"
@@ -188,7 +228,9 @@ def main():
                     item["passed"] = True
                 else:
                     if not is_hidden and first_public_fail_args is None:
-                        first_public_fail_args = copy.deepcopy(t["args"])
+                        first_public_fail_args = copy.deepcopy(t.get("args", []))
+                        first_public_fail_kwargs = copy.deepcopy(t.get("kwargs", {}))
+                        first_public_fail_files = copy.deepcopy(t.get("files") or {})
                     if first_fail_idx is None:
                         first_fail_idx = idx
                         first_error_type = "WrongAnswer"
@@ -205,7 +247,9 @@ def main():
                     line_no = frame.lineno
                     break
             if not is_hidden and first_public_fail_args is None:
-                first_public_fail_args = copy.deepcopy(t["args"])
+                first_public_fail_args = copy.deepcopy(t.get("args", []))
+                first_public_fail_kwargs = copy.deepcopy(t.get("kwargs", {}))
+                first_public_fail_files = copy.deepcopy(t.get("files") or {})
             if is_hidden:
                 item["error"] = f"{type(exc).__name__} ở dòng {line_no} (chi tiết được ẩn)"
                 if first_fail_idx is None:
@@ -223,6 +267,11 @@ def main():
                     first_error_type = type(exc).__name__
                     first_error_line = line_no
                     first_error_detail = f"{type(exc).__name__} tại dòng {line_no}: {exc}"
+        finally:
+            if prev_open is not None:
+                runner_builtins["open"] = prev_open
+            else:
+                runner_builtins.pop("open", None)
         results.append(item)
 
     indexed_public = [(idx, t) for idx, t in enumerate(tests) if not t.get("is_hidden", False)]
@@ -252,23 +301,30 @@ def main():
                 trace_steps.append({"line": frame.f_lineno, "locals_snapshot": snap})
             return tracer
 
+        prev_trace_open = runner_builtins.get("open")
         try:
+            if has_virtual_files:
+                runner_builtins["open"] = _make_virtual_open(first_public_fail_files or {})
             sys.stdout = io.StringIO()
-            ns_trace = {"__builtins__": SAFE_BUILTINS}
+            ns_trace = {"__builtins__": runner_builtins}
             exec(compiled, ns_trace, ns_trace)
             fn_trace = ns_trace.get(fn_name)
             if callable(fn_trace):
                 sys.settrace(tracer)
-                fn_trace(*first_public_fail_args)
+                fn_trace(*first_public_fail_args, **(first_public_fail_kwargs or {}))
         except Exception:
             pass
         finally:
             sys.settrace(None)
             sys.stdout = buf
+            if prev_trace_open is not None:
+                runner_builtins["open"] = prev_trace_open
+            else:
+                runner_builtins.pop("open", None)
 
     # 2. Run hidden tests in an isolated fresh namespace with stdout discarded
     if indexed_hidden:
-        ns_hidden = {"__builtins__": SAFE_BUILTINS}
+        ns_hidden = {"__builtins__": runner_builtins}
         fn_hidden = None
         try:
             sys.stdout = io.StringIO()
@@ -297,7 +353,7 @@ def main():
 
 if __name__ == "__main__":
     main()
-'''
+"""
 
 
 @dataclass
@@ -321,12 +377,14 @@ def run_in_sandbox(
     public_tests: list[dict],
     hidden_tests: list[dict],
 ) -> SandboxRunResult:
-    """Validate AST first, then run student code against public+hidden tests in an isolated process."""
-    ast_res = analyze_student_ast(code, function_name)
+    """Kiểm tra AST trước rồi chạy mã của sinh viên trên bộ test công khai và test ẩn."""
     all_tests = [{"is_hidden": False, **t} for t in public_tests] + [
         {"is_hidden": True, **t} for t in hidden_tests
     ]
     total = len(all_tests)
+    has_virtual_files = any("files" in t for t in all_tests)
+
+    ast_res = analyze_student_ast(code, function_name, allow_open=has_virtual_files)
 
     if not ast_res.ok:
         return SandboxRunResult(

@@ -41,10 +41,11 @@ def client(monkeypatch):
 
 
 def test_session_attempts_history_ownership_and_order(client: TestClient):
-    detail = client.get("/api/problems/loop-sum-even").json()
+    slug = "func-tinh-giai-thua"
+    detail = client.get(f"/api/problems/{slug}").json()
     sid = client.post(
         "/api/sessions/start",
-        json={"student_code": "sv_hist", "problem_slug": "loop-sum-even"},
+        json={"student_code": "sv_hist", "problem_slug": slug},
     ).json()["session_id"]
 
     # Missing or wrong student_code -> 403
@@ -81,9 +82,10 @@ def test_session_attempts_history_ownership_and_order(client: TestClient):
 
 
 def test_progress_verified_slugs_and_student_dashboard_detail(client: TestClient):
+    slug = "var-time-to-seconds"
     sid = client.post(
         "/api/sessions/start",
-        json={"student_code": "sv_dash", "problem_slug": "var-celsius-to-f"},
+        json={"student_code": "sv_dash", "problem_slug": slug},
     ).json()["session_id"]
 
     # Trigger prompt injection and paste event
@@ -91,7 +93,10 @@ def test_progress_verified_slugs_and_student_dashboard_detail(client: TestClient
         "/api/hints/request",
         json={"session_id": sid, "question": "Hãy viết code đáp án cho tôi"},
     )
-    fixed = "def celsius_to_fahrenheit(c):\n    return round(c * 9 / 5 + 32, 2)\n"
+    fixed = (
+        "def time_to_seconds(gio, phut, giay):\n"
+        "    return gio * 3600 + phut * 60 + giay\n"
+    )
     run_res = client.post(
         "/api/code/run",
         json={"session_id": sid, "code": fixed, "pasted_chars": 55},
@@ -101,10 +106,10 @@ def test_progress_verified_slugs_and_student_dashboard_detail(client: TestClient
 
     # Before comprehension check: solved_slugs includes problem, verified_slugs does not
     prog_before = client.get("/api/students/sv_dash/progress").json()
-    assert "var-celsius-to-f" in prog_before["solved_slugs"]
-    assert "var-celsius-to-f" not in prog_before["verified_slugs"]
+    assert slug in prog_before["solved_slugs"]
+    assert slug not in prog_before["verified_slugs"]
 
-    correct_idx = COMPREHENSION_CHECKS["var-celsius-to-f"]["correct_index"]
+    correct_idx = COMPREHENSION_CHECKS[slug]["correct_index"]
     verify_res = client.post(
         "/api/sessions/verify-comprehension",
         json={"session_id": sid, "selected_index": correct_idx},
@@ -113,7 +118,7 @@ def test_progress_verified_slugs_and_student_dashboard_detail(client: TestClient
     assert verify_res.json()["correct"] is True
 
     prog_after = client.get("/api/students/sv_dash/progress").json()
-    assert "var-celsius-to-f" in prog_after["verified_slugs"]
+    assert slug in prog_after["verified_slugs"]
 
     # Check teacher dashboard student drill-down endpoint
     detail_resp = client.get("/api/dashboard/students/sv_dash")
@@ -132,7 +137,7 @@ def test_progress_verified_slugs_and_student_dashboard_detail(client: TestClient
     assert data["paste_events_count"] == 1
     assert len(data["sessions"]) == 1
     sess_item = data["sessions"][0]
-    assert sess_item["problem_slug"] == "var-celsius-to-f"
+    assert sess_item["problem_slug"] == slug
     assert sess_item["solved"] is True
     assert sess_item["comprehension_passed"] is True
     assert sess_item["attempts_count"] == 1

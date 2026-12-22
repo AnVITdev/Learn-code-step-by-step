@@ -3,993 +3,1111 @@
 SEED_PROBLEMS: list[dict] = [
     # --- Chủ đề 1: Biến & Biểu thức ---
     {
-        "slug": "var-celsius-to-f",
+        "slug": "var-time-to-seconds",
         "topic": "Biến & Biểu thức",
-        "title": "Đổi độ C sang độ F",
+        "title": "Đổi giờ, phút, giây sang tổng số giây",
         "difficulty": "Dễ",
         "description": (
-            "Viết hàm `celsius_to_fahrenheit(c)` chuyển nhiệt độ từ độ C sang độ F theo công thức "
-            "`F = c * 9 / 5 + 32` (làm tròn 2 chữ số thập phân bằng `round(..., 2)`)."
+            "Viết hàm `time_to_seconds(gio, phut, giay)` quy đổi một khoảng thời gian cho trước "
+            "tính bằng giờ, phút và giây ra tổng số giây tương ứng (1 giờ = 3600 giây, 1 phút = 60 giây)."
         ),
-        "function_name": "celsius_to_fahrenheit",
+        "function_name": "time_to_seconds",
         "starter_code": (
-            "def celsius_to_fahrenheit(c):\n"
-            "    # Sửa lỗi thứ tự ưu tiên phép tính\n"
-            "    return round(c * 9 / (5 + 32), 2)\n"
+            "def time_to_seconds(gio, phut, giay):\n"
+            "    # Sửa lỗi quy đổi giờ và phút sang giây\n"
+            "    tong = gio * 60 + phut * 60 + giay\n"
+            "    return tong\n"
         ),
         "public_tests": [
-            {"args": [0], "expected": 32.0, "note": "0°C = 32.0°F"},
-            {"args": [100], "expected": 212.0, "note": "100°C = 212.0°F"},
-            {"args": [37], "expected": 98.6, "note": "37°C = 98.6°F"},
+            {"args": [1, 30, 45], "expected": 5445, "note": "1 giờ 30 phút 45 giây"},
+            {"args": [0, 0, 0], "expected": 0, "note": "Không có thời gian"},
+            {"args": [2, 0, 15], "expected": 7215, "note": "2 giờ 15 giây"},
         ],
         "hidden_tests": [
-            {"args": [-40], "expected": -40.0},
-            {"args": [25.5], "expected": 77.9},
-            {"args": [15], "expected": 59.0},
+            {"args": [0, 59, 59], "expected": 3599},
+            {"args": [10, 0, 0], "expected": 36000},
+            {"args": [0, 1, 0], "expected": 60},
         ],
         "reference_solution": (
-            "def celsius_to_fahrenheit(c):\n"
-            "    return round(c * 9 / 5 + 32, 2)\n"
+            "def time_to_seconds(gio, phut, giay):\n"
+            "    tong = gio * 3600 + phut * 60 + giay\n"
+            "    return tong\n"
         ),
         "common_errors": [
             {
-                "pattern": "operator_precedence",
-                "level_1": "Kết quả hiện tại nhỏ hơn nhiều so với 32 khi `c = 0`. Vì sao phép cộng `+ 32` lại không được cộng sau phép chia?",
-                "level_2": "Hãy kiểm tra lại cặp dấu ngoặc trong biểu thức tính độ F ở câu lệnh `return`.",
-                "level_3": "Trong Python, dấu ngoặc `()` có độ ưu tiên cao nhất, sau đó tới `*` và `/`, cuối cùng mới tới `+` và `-`.",
-                "level_4": "Hãy bỏ cặp dấu ngoặc đang nhóm hai hằng số ở vế cuối lại, để phép nhân và phép chia với nhiệt độ C được thực hiện trước rồi mới cộng thêm hằng số bù.",
+                "pattern": "wrong_conversion_factor",
+                "level_1": "Kết quả hiện tại nhỏ hơn nhiều so với thực tế khi `gio > 0`. Vì sao số giờ chưa được quy đổi đúng sang giây?",
+                "level_2": "Hãy kiểm tra hệ số nhân với biến `gio` trong biểu thức tính `tong`.",
+                "level_3": "1 giờ có 60 phút và mỗi phút có 60 giây, nên 1 giờ tương ứng `60 * 60 = 3600` giây.",
+                "level_4": "Đổi `gio * 60` thành `gio * 3600` trong công thức tính `tong`.",
             }
         ],
     },
     {
-        "slug": "var-rectangle-area",
+        "slug": "var-chia-keo",
         "topic": "Biến & Biểu thức",
-        "title": "Chu vi và diện tích hình chữ nhật",
-        "difficulty": "Dễ",
-        "description": (
-            "Viết hàm `rect_metrics(width, height)` trả về một tuple `(chu_vi, dien_tich)` của hình chữ nhật. "
-            "Nếu `width <= 0` hoặc `height <= 0`, trả về `(0, 0)`."
-        ),
-        "function_name": "rect_metrics",
-        "starter_code": (
-            "def rect_metrics(width, height):\n"
-            "    if width <= 0 or height <= 0:\n"
-            "        return (0, 0)\n"
-            "    perimeter = width + height * 2\n"
-            "    area = width * height\n"
-            "    return (perimeter, area)\n"
-        ),
-        "public_tests": [
-            {"args": [3, 4], "expected": [14, 12], "note": "Chu vi 14, diện tích 12"},
-            {"args": [5, 5], "expected": [20, 25], "note": "Hình vuông cạnh 5"},
-            {"args": [0, 4], "expected": [0, 0], "note": "Cạnh không hợp lệ"},
-        ],
-        "hidden_tests": [
-            {"args": [-2, 5], "expected": [0, 0]},
-            {"args": [10, 2], "expected": [24, 20]},
-            {"args": [1, 1], "expected": [4, 1]},
-        ],
-        "reference_solution": (
-            "def rect_metrics(width, height):\n"
-            "    if width <= 0 or height <= 0:\n"
-            "        return [0, 0]\n"
-            "    perimeter = (width + height) * 2\n"
-            "    area = width * height\n"
-            "    return [perimeter, area]\n"
-        ),
-        "common_errors": [
-            {
-                "pattern": "perimeter_precedence_and_type",
-                "level_1": "Với `width=3, height=4`, giá trị diện tích đúng là 12 nhưng giá trị chu vi đang bị tính sai. Bạn nhìn thấy phép nhân `* 2` đang tác động vào biến nào không?",
-                "level_2": "Kiểm tra dòng tính `perimeter` và kiểu dữ liệu trả về (JSON test so sánh danh sách `[chu_vi, dien_tich]`).",
-                "level_3": "Phép `*` luôn thực hiện trước `+`, nên `width + height * 2` chỉ nhân đôi `height`. Ngoài ra hãy để ý kiểu trả về khớp list `[chu_vi, dien_tich]`.",
-                "level_4": "Ở dòng tính chu vi, hãy nhóm tổng của chiều rộng và chiều cao bằng dấu ngoặc trước khi nhân đôi; đồng thời trả về kết quả dạng danh sách gồm chu vi rồi đến diện tích.",
-            }
-        ],
-    },
-    {
-        "slug": "var-swap-digits",
-        "topic": "Biến & Biểu thức",
-        "title": "Tổng các chữ số của số 3 chữ số",
-        "difficulty": "Dễ",
-        "description": (
-            "Viết hàm `sum_three_digits(n)` nhận một số nguyên dương `n` có đúng 3 chữ số (100..999) "
-            "và trả về tổng 3 chữ số đó bằng toán tử chia nguyên `//` và chia lấy dư `%`."
-        ),
-        "function_name": "sum_three_digits",
-        "starter_code": (
-            "def sum_three_digits(n):\n"
-            "    hundreds = n // 100\n"
-            "    tens = (n // 10) % 10\n"
-            "    ones = n // 10\n"
-            "    return hundreds + tens + ones\n"
-        ),
-        "public_tests": [
-            {"args": [123], "expected": 6, "note": "1 + 2 + 3 = 6"},
-            {"args": [405], "expected": 9, "note": "4 + 0 + 5 = 9"},
-            {"args": [999], "expected": 27, "note": "9 + 9 + 9 = 27"},
-        ],
-        "hidden_tests": [
-            {"args": [100], "expected": 1},
-            {"args": [580], "expected": 13},
-            {"args": [246], "expected": 12},
-        ],
-        "reference_solution": (
-            "def sum_three_digits(n):\n"
-            "    hundreds = n // 100\n"
-            "    tens = (n // 10) % 10\n"
-            "    ones = n % 10\n"
-            "    return hundreds + tens + ones\n"
-        ),
-        "common_errors": [
-            {
-                "pattern": "wrong_modulo_ones",
-                "level_1": "Kết quả đang lớn hơn thực tế rất nhiều! Trong 3 biến tách chữ số, biến nào đang lấy cả hai chữ số thay vì chỉ hàng đơn vị?",
-                "level_2": "Kiểm tra dòng gán giá trị cho biến `ones`.",
-                "level_3": "Toán tử `// 10` bỏ đi chữ số cuối (trả về phần thương), còn toán tử `% 10` mới lấy phần dư chính là chữ số hàng đơn vị.",
-                "level_4": "Ở dòng tính chữ số hàng đơn vị, hãy thay phép chia lấy nguyên bằng phép chia lấy phần dư cho 10.",
-            }
-        ],
-    },
-    # --- Chủ đề 2: Rẽ nhánh ---
-    {
-        "slug": "branch-leap-year",
-        "topic": "Rẽ nhánh",
-        "title": "Kiểm tra năm nhuận",
-        "difficulty": "Dễ",
-        "description": (
-            "Viết hàm `is_leap_year(year)` trả về `True` nếu `year` là năm nhuận, ngược lại `False`.\n"
-            "Quy tắc: chia hết cho 400 là năm nhuận; chia hết cho 100 nhưng không chia hết cho 400 không phải năm nhuận; "
-            "còn lại chia hết cho 4 là năm nhuận."
-        ),
-        "function_name": "is_leap_year",
-        "starter_code": (
-            "def is_leap_year(year):\n"
-            "    if year % 4 == 0:\n"
-            "        return True\n"
-            "    return False\n"
-        ),
-        "public_tests": [
-            {"args": [2024], "expected": True, "note": "Chia hết cho 4, không chia hết cho 100"},
-            {"args": [1900], "expected": False, "note": "Chia hết cho 100 nhưng không chia hết cho 400"},
-            {"args": [2000], "expected": True, "note": "Chia hết cho 400"},
-        ],
-        "hidden_tests": [
-            {"args": [2100], "expected": False},
-            {"args": [2023], "expected": False},
-            {"args": [2400], "expected": True},
-        ],
-        "reference_solution": (
-            "def is_leap_year(year):\n"
-            "    if year % 400 == 0:\n"
-            "        return True\n"
-            "    if year % 100 == 0:\n"
-            "        return False\n"
-            "    return year % 4 == 0\n"
-        ),
-        "common_errors": [
-            {
-                "pattern": "missing_100_400_rule",
-                "level_1": "Code của bạn đúng với `2024`, nhưng với các năm tròn thế kỷ như `1900` hoặc `2000` thì quy tắc có giống nhau không?",
-                "level_2": "Hãy xem lại phần kiểm tra điều kiện chia hết trong hàm `is_leap_year`, đặc biệt các năm chia hết cho `100`.",
-                "level_3": "Khi viết nhiều nhánh `if/elif`, điều kiện hẹp hơn (`% 400`, `% 100`) cần được xử lý trước để không bị nhánh `% 4` rộng hơn nuốt mất.",
-                "level_4": "Hãy kiểm tra chia hết cho `400` trước (trả về `True`), sau đó chia hết cho `100` (trả về `False`), rồi mới xét chia hết cho `4`.",
-            }
-        ],
-    },
-    {
-        "slug": "branch-grade-letter",
-        "topic": "Rẽ nhánh",
-        "title": "Xếp loại điểm chữ",
-        "difficulty": "Dễ",
-        "description": (
-            "Viết hàm `grade_letter(score)` quy đổi điểm hệ 10 (`0 <= score <= 10`): "
-            "`>= 8.5` -> `'A'`, `>= 7.0` -> `'B'`, `>= 5.5` -> `'C'`, `>= 4.0` -> `'D'`, dưới `4.0` -> `'F'`."
-        ),
-        "function_name": "grade_letter",
-        "starter_code": (
-            "def grade_letter(score):\n"
-            "    if score >= 4.0:\n"
-            "        return 'D'\n"
-            "    elif score >= 5.5:\n"
-            "        return 'C'\n"
-            "    elif score >= 7.0:\n"
-            "        return 'B'\n"
-            "    elif score >= 8.5:\n"
-            "        return 'A'\n"
-            "    return 'F'\n"
-        ),
-        "public_tests": [
-            {"args": [9.0], "expected": "A", "note": "Điểm >= 8.5 là A"},
-            {"args": [7.5], "expected": "B", "note": "Điểm 7.0..8.4 là B"},
-            {"args": [3.5], "expected": "F", "note": "Dưới 4.0 là F"},
-        ],
-        "hidden_tests": [
-            {"args": [8.5], "expected": "A"},
-            {"args": [5.5], "expected": "C"},
-            {"args": [4.0], "expected": "D"},
-        ],
-        "reference_solution": (
-            "def grade_letter(score):\n"
-            "    if score >= 8.5:\n"
-            "        return 'A'\n"
-            "    elif score >= 7.0:\n"
-            "        return 'B'\n"
-            "    elif score >= 5.5:\n"
-            "        return 'C'\n"
-            "    elif score >= 4.0:\n"
-            "        return 'D'\n"
-            "    return 'F'\n"
-        ),
-        "common_errors": [
-            {
-                "pattern": "inverted_if_elif_order",
-                "level_1": "Khi `score = 9.0`, hàm lại trả về `'D'`! Tại sao Python dừng ngay ở điều kiện đầu tiên mà không đi tiếp xuống dưới?",
-                "level_2": "Hãy kiểm tra thứ tự các nhánh `if / elif` từ trên xuống dưới trong hàm `grade_letter`.",
-                "level_3": "Trong chuỗi `if / elif`, Python thực thi nhánh ĐẦU TIÊN đúng rồi thoát luôn. Nếu đặt ngưỡng thấp (`>= 4.0`) lên trên cùng thì mọi điểm `>= 4.0` đều rơi vào nhánh đó.",
-                "level_4": "Hãy đảo lại thứ tự các mốc điều kiện từ ngưỡng cao nhất (`8.5`) giảm dần xuống thấp nhất (`4.0`).",
-            }
-        ],
-    },
-    {
-        "slug": "branch-triangle-valid",
-        "topic": "Rẽ nhánh",
-        "title": "Kiểm tra tam giác hợp lệ",
-        "difficulty": "Dễ",
-        "description": (
-            "Viết hàm `is_valid_triangle(a, b, c)` trả về `True` nếu 3 số `a, b, c` lập thành 1 tam giác "
-            "(mọi cạnh đều dương và tổng 2 cạnh bất kỳ luôn lớn hơn cạnh còn lại), ngược lại `False`."
-        ),
-        "function_name": "is_valid_triangle",
-        "starter_code": (
-            "def is_valid_triangle(a, b, c):\n"
-            "    if a + b > c or a + c > b or b + c > a:\n"
-            "        return True\n"
-            "    return False\n"
-        ),
-        "public_tests": [
-            {"args": [3, 4, 5], "expected": True, "note": "Tam giác vuông 3-4-5"},
-            {"args": [1, 2, 3], "expected": False, "note": "1 + 2 không lớn hơn 3"},
-            {"args": [0, 4, 5], "expected": False, "note": "Cạnh bằng 0 không hợp lệ"},
-        ],
-        "hidden_tests": [
-            {"args": [-3, 4, 5], "expected": False},
-            {"args": [10, 2, 3], "expected": False},
-            {"args": [5, 5, 5], "expected": True},
-        ],
-        "reference_solution": (
-            "def is_valid_triangle(a, b, c):\n"
-            "    if a <= 0 or b <= 0 or c <= 0:\n"
-            "        return False\n"
-            "    return a + b > c and a + c > b and b + c > a\n"
-        ),
-        "common_errors": [
-            {
-                "pattern": "or_instead_of_and",
-                "level_1": "Với `[1, 2, 3]`, chỉ có `1 + 3 > 2` đúng còn `1 + 2 > 3` sai, nhưng hàm vẫn trả về `True`. Toán tử nối các điều kiện nên là gì?",
-                "level_2": "Kiểm tra lại dòng `if` nối 3 bất đẳng thức tam giác và điều kiện cạnh dương.",
-                "level_3": "Tam giác hợp lệ đòi hỏi TẤT CẢ các điều kiện phải đồng thời đúng (`and`), chứ không phải chỉ cần một điều kiện đúng (`or`).",
-                "level_4": "Hãy kiểm tra thêm điều kiện 3 cạnh đều `> 0`, và thay các toán tử `or` nối 3 bất đẳng thức tam giác thành `and`.",
-            }
-        ],
-    },
-    # --- Chủ đề 3: Vòng lặp ---
-    {
-        "slug": "loop-sum-even",
-        "topic": "Vòng lặp",
-        "title": "Tổng các số chẵn từ 1 đến n",
-        "difficulty": "Dễ",
-        "description": (
-            "Viết hàm `sum_even(n)` trả về tổng tất cả các số nguyên chẵn trong đoạn từ `1` đến `n` "
-            "(bao gồm cả `n` nếu `n` là số chẵn). Nếu `n < 2`, trả về `0`."
-        ),
-        "function_name": "sum_even",
-        "starter_code": (
-            "def sum_even(n):\n"
-            "    total = 0\n"
-            "    for i in range(1, n):\n"
-            "        if i % 2 == 0:\n"
-            "            total += i\n"
-            "    return total\n"
-        ),
-        "public_tests": [
-            {"args": [6], "expected": 12, "note": "2 + 4 + 6 = 12"},
-            {"args": [5], "expected": 6, "note": "2 + 4 = 6"},
-            {"args": [1], "expected": 0, "note": "Không có số chẵn nào <= 1"},
-        ],
-        "hidden_tests": [
-            {"args": [10], "expected": 30},
-            {"args": [0], "expected": 0},
-            {"args": [2], "expected": 2},
-        ],
-        "reference_solution": (
-            "def sum_even(n):\n"
-            "    total = 0\n"
-            "    for i in range(1, n + 1):\n"
-            "        if i % 2 == 0:\n"
-            "            total += i\n"
-            "    return total\n"
-        ),
-        "common_errors": [
-            {
-                "pattern": "range_off_by_one",
-                "level_1": "Khi đầu vào `n` là một số chẵn (ví dụ `n = 6`), vòng lặp của bạn có đang chạm tới giá trị `n` hay dừng ngay trước đó?",
-                "level_2": "Hãy kiểm tra lại cận trên của `range(...)` trong vòng lặp `for`.",
-                "level_3": "Trong Python, `range(a, b)` tạo ra dãy từ `a` đến `b - 1` (không bao gồm `b`). Muốn tính cả `n`, cận trên cần vượt qua `n` một đơn vị.",
-                "level_4": "Ở dòng khai báo vòng lặp `for`, hãy điều chỉnh tham số dừng của `range` sao cho giá trị `n` cũng được duyệt tới thay vì dừng ở `n - 1`.",
-            }
-        ],
-    },
-    {
-        "slug": "loop-factorial",
-        "topic": "Vòng lặp",
-        "title": "Tính giai thừa n!",
-        "difficulty": "Dễ",
-        "description": (
-            "Viết hàm `factorial(n)` trả về `n!` với số nguyên không âm `n >= 0` (quy ước `0! = 1`)."
-        ),
-        "function_name": "factorial",
-        "starter_code": (
-            "def factorial(n):\n"
-            "    result = 0\n"
-            "    for i in range(1, n + 1):\n"
-            "        result *= i\n"
-            "    return result\n"
-        ),
-        "public_tests": [
-            {"args": [5], "expected": 120, "note": "1*2*3*4*5 = 120"},
-            {"args": [0], "expected": 1, "note": "Quy ước 0! = 1"},
-            {"args": [1], "expected": 1, "note": "1! = 1"},
-        ],
-        "hidden_tests": [
-            {"args": [6], "expected": 720},
-            {"args": [3], "expected": 6},
-            {"args": [7], "expected": 5040},
-        ],
-        "reference_solution": (
-            "def factorial(n):\n"
-            "    result = 1\n"
-            "    for i in range(1, n + 1):\n"
-            "        result *= i\n"
-            "    return result\n"
-        ),
-        "common_errors": [
-            {
-                "pattern": "zero_accumulator_product",
-                "level_1": "Tại sao dù `n = 5` hay `n = 0` thì kết quả trả về vẫn luôn là `0`?",
-                "level_2": "Kiểm tra giá trị khởi tạo của biến tích lũy `result` trước vòng lặp `for`.",
-                "level_3": "Với phép cộng dồn ta khởi tạo bằng `0` (phần tử đơn vị của phép cộng), còn với phép nhân dồn thì bất kỳ số nào nhân với `0` cũng bằng `0`.",
-                "level_4": "Hãy khởi tạo `result` bằng phần tử đơn vị của phép nhân trước khi vào vòng lặp.",
-            }
-        ],
-    },
-    {
-        "slug": "loop-is-prime",
-        "topic": "Vòng lặp",
-        "title": "Kiểm tra số nguyên tố",
+        "title": "Chia lấy nguyên và dư trong phân phối đồ vật",
         "difficulty": "Trung bình",
         "description": (
-            "Viết hàm `is_prime(n)` trả về `True` nếu `n` là số nguyên tố (`n >= 2` và chỉ chia hết cho 1 và chính nó), "
-            "ngược lại `False`."
+            "Viết hàm `chia_keo(n, k)` nhận vào tổng số lượng kẹo `n` cần phân phối đều cho `k` bạn. "
+            "Trả về tuple `(so_keo_moi_ban, so_keo_du)` gồm số kẹo mỗi bạn nhận được và số kẹo còn dư."
         ),
-        "function_name": "is_prime",
+        "function_name": "chia_keo",
         "starter_code": (
-            "def is_prime(n):\n"
-            "    if n < 2:\n"
-            "        return False\n"
-            "    for i in range(2, n):\n"
-            "        if n % i == 0:\n"
-            "            return False\n"
-            "        else:\n"
-            "            return True\n"
-            "    return True\n"
+            "def chia_keo(n, k):\n"
+            "    # Sửa lỗi phép chia để lấy phần nguyên và phần dư\n"
+            "    so_keo_moi_ban = n / k\n"
+            "    so_keo_du = n % k\n"
+            "    return so_keo_moi_ban, so_keo_du\n"
         ),
         "public_tests": [
-            {"args": [7], "expected": True, "note": "7 là số nguyên tố"},
-            {"args": [9], "expected": False, "note": "9 chia hết cho 3"},
-            {"args": [1], "expected": False, "note": "1 không phải số nguyên tố"},
+            {"args": [10, 3], "expected": [3, 1], "note": "10 kẹo chia 3 bạn"},
+            {"args": [12, 3], "expected": [4, 0], "note": "Chia hết không dư"},
+            {"args": [0, 4], "expected": [0, 0], "note": "Không có kẹo"},
         ],
         "hidden_tests": [
-            {"args": [2], "expected": True},
-            {"args": [15], "expected": False},
-            {"args": [29], "expected": True},
+            {"args": [7, 7], "expected": [1, 0]},
+            {"args": [5, 10], "expected": [0, 5]},
+            {"args": [100, 7], "expected": [14, 2]},
         ],
         "reference_solution": (
-            "def is_prime(n):\n"
-            "    if n < 2:\n"
-            "        return False\n"
-            "    for i in range(2, int(n ** 0.5) + 1):\n"
-            "        if n % i == 0:\n"
-            "            return False\n"
-            "    return True\n"
+            "def chia_keo(n, k):\n"
+            "    so_keo_moi_ban = n // k\n"
+            "    so_keo_du = n % k\n"
+            "    return so_keo_moi_ban, so_keo_du\n"
         ),
         "common_errors": [
             {
-                "pattern": "early_return_in_loop",
-                "level_1": "Với `n = 9`, số `9` không chia hết cho `2` nhưng lại chia hết cho `3`. Vì sao vòng lặp chưa kịp thử tới `i = 3` đã trả về `True`?",
-                "level_2": "Hãy kiểm tra nhánh `else: return True` nằm bên trong vòng lặp `for`.",
-                "level_3": "Khi đặt `return True` ngay trong vòng lặp ở lần thử đầu tiên không chia hết, hàm lập tức thoát khỏi vòng lặp trước khi kiểm tra các ước tiếp theo.",
-                "level_4": "Hãy bỏ nhánh `else: return True` bên trong vòng lặp; chỉ trả về `True` sau khi vòng lặp kiểm tra hết mọi ước có thể mà không tìm thấy ước nào.",
-            }
+                "pattern": "float_division_instead_of_floor",
+                "level_1": "Kết quả `so_keo_moi_ban` đang là số thực thay vì số nguyên. Vì sao phép chia không trả về phần nguyên?",
+                "level_2": "Hãy kiểm tra toán tử chia ở dòng tính `so_keo_moi_ban`.",
+                "level_3": "Trong Python, toán tử `/` luôn trả về `float`, còn toán tử `//` trả về thương nguyên.",
+                "level_4": "Thay phép chia lấy số thực ở biến `so_keo_moi_ban` bằng phép chia lấy phần nguyên của số kẹo cho số bạn.",            }
         ],
     },
-    # --- Chủ đề 4: Chuỗi ---
     {
-        "slug": "string-count-vowels",
-        "topic": "Chuỗi",
-        "title": "Đếm số nguyên âm trong chuỗi",
-        "difficulty": "Dễ",
+        "slug": "var-doi-tien-va-tinh-phi",
+        "topic": "Biến & Biểu thức",
+        "title": "Quy đổi tiền tệ, tính phí giao dịch và thuế VAT",
+        "difficulty": "Khó",
         "description": (
-            "Viết hàm `count_vowels(text)` trả về số lượng chữ cái nguyên âm (`a, e, i, o, u`, "
-            "không phân biệt hoa/thường) xuất hiện trong chuỗi `text`."
+            "Viết hàm `doi_tien_va_tinh_phi(so_tien_vnd, ty_gia, phi_co_dinh, phan_tram_phi, phi_toi_thieu=0, vat=0.1)` "
+            "quy đổi tiền từ VND sang USD theo tỷ giá cố định. Tổng phí giao dịch gồm: phí phần trăm tính trên số tiền "
+            "giao dịch (nhưng không được thấp hơn `phi_toi_thieu`) cộng với phí cố định, sau đó cộng thêm thuế VAT tính "
+            "trên toàn bộ khoản phí đó (mặc định 10%). Số tiền thực nhận (VND) = số tiền giao dịch - tổng phí; nếu kết quả "
+            "âm thì xem như bằng 0. Hàm trả về bộ `(so_usd, round(tong_phi))` với `so_usd` làm tròn 2 chữ số thập phân."
         ),
-        "function_name": "count_vowels",
+        "function_name": "doi_tien_va_tinh_phi",
         "starter_code": (
-            "def count_vowels(text):\n"
-            "    count = 0\n"
-            "    for ch in text:\n"
-            "        if ch in 'aeiou':\n"
-            "            count += 1\n"
-            "    return count\n"
+            "def doi_tien_va_tinh_phi(so_tien_vnd, ty_gia, phi_co_dinh, phan_tram_phi, phi_toi_thieu=0, vat=0.1):\n"
+            "    phi_phan_tram = max(so_tien_vnd * phan_tram_phi, phi_toi_thieu)\n"
+            "    # Sửa lỗi tính tổng phí có VAT và chặn dưới tiền ròng\n"
+            "    tong_phi = phi_phan_tram + phi_co_dinh * (1 + vat)\n"
+            "    tien_rong = so_tien_vnd - tong_phi\n"
+            "    so_usd = round(tien_rong / ty_gia, 2)\n"
+            "    return so_usd, round(tong_phi)\n"
         ),
         "public_tests": [
-            {"args": ["hello"], "expected": 2, "note": "'e' và 'o'"},
-            {"args": ["StepWise"], "expected": 3, "note": "'e', 'i', 'e'"},
-            {"args": ["AEIOU"], "expected": 5, "note": "Cả chữ hoa cũng phải tính"},
+            {"args": [5000000, 25000, 10000, 0.01], "expected": [197.36, 66000], "note": "Giao dịch cơ bản"},
+            {"args": [12000000, 24500, 20000, 0.015], "expected": [480.82, 220000], "note": "Tỷ giá khác"},
+            {"args": [1000000, 25000, 5000, 0.0, 0, 0.0], "expected": [39.8, 5000], "note": "Không VAT, không phí %"},
         ],
         "hidden_tests": [
-            {"args": [""], "expected": 0},
-            {"args": ["Python 3.14"], "expected": 1},
-            {"args": ["bcdfg"], "expected": 0},
+            {"args": [2000000, 25000, 10000, 0.001, 20000], "expected": [78.68, 33000]},
+            {"args": [10000, 25000, 10000, 0.01, 5000], "expected": [0.0, 16500]},
+            {"args": [250000000, 25400, 50000, 0.002, 100000, 0.08], "expected": [9819.13, 594000]},
         ],
         "reference_solution": (
-            "def count_vowels(text):\n"
-            "    count = 0\n"
-            "    for ch in text.lower():\n"
-            "        if ch in 'aeiou':\n"
-            "            count += 1\n"
-            "    return count\n"
+            "def doi_tien_va_tinh_phi(so_tien_vnd, ty_gia, phi_co_dinh, phan_tram_phi, phi_toi_thieu=0, vat=0.1):\n"
+            "    phi_phan_tram = max(so_tien_vnd * phan_tram_phi, phi_toi_thieu)\n"
+            "    tong_phi = (phi_phan_tram + phi_co_dinh) * (1 + vat)\n"
+            "    tien_rong = max(0, so_tien_vnd - tong_phi)\n"
+            "    so_usd = round(tien_rong / ty_gia, 2)\n"
+            "    return so_usd, round(tong_phi)\n"
         ),
         "common_errors": [
             {
-                "pattern": "case_sensitive_check",
-                "level_1": "Hàm hoạt động tốt với chữ thường, nhưng chuyện gì xảy ra nếu chuỗi đầu vào có ký tự viết HOA như `'A'` hoặc `'E'`?",
-                "level_2": "Kiểm tra lại điều kiện so sánh ký tự `ch` với tập nguyên âm trong vòng lặp.",
-                "level_3": "Trong Python, `'A' != 'a'`. Phương thức `.lower()` chuyển chuỗi hoặc ký tự về chữ thường trước khi đối chiếu.",
-                "level_4": "Hãy chuyển chuỗi đầu vào (hoặc từng ký tự đang xét) về dạng chữ thường trước khi đối chiếu với tập nguyên âm.",
-            }
+                "pattern": "vat_precedence_and_negative_net",
+                "level_1": "Tổng phí đang chưa tính đủ VAT và tiền ròng có thể bị âm khi phí lớn hơn số tiền giao dịch.",
+                "level_2": "Hãy kiểm tra dấu ngoặc ở biểu thức `tong_phi` và điều kiện không âm của `tien_rong`.",
+                "level_3": "Thuế VAT tính trên toàn bộ khoản phí `(phi_phan_tram + phi_co_dinh)`. Dùng `max(0, ...)` để chặn dưới tiền ròng.",
+                 "level_4": "Cộng cả phí phần trăm và phí cố định rồi mới nhân hệ số VAT, đồng thời chặn không cho tiền ròng nhỏ hơn 0.",}
         ],
     },
+    # --- Chủ đề 2: Luồng điều khiển ---
     {
-        "slug": "string-palindrome",
-        "topic": "Chuỗi",
-        "title": "Kiểm tra chuỗi đối xứng",
+        "slug": "ctrl-kiem-tra-so",
+        "topic": "Luồng điều khiển",
+        "title": "Kiểm tra tính chất số nguyên",
         "difficulty": "Dễ",
         "description": (
-            "Viết hàm `is_palindrome(text)` kiểm tra chuỗi `text` có đọc xuôi và đọc ngược giống nhau không "
-            "(bỏ qua khoảng trắng và không phân biệt hoa/thường, ví dụ `'Race car'` -> `True`)."
+            "Viết hàm `kiem_tra_so(n)` kiểm tra số `n`: nếu chia hết cho 2 và 5 trả về `'Chẵn và chia hết cho 5'`, "
+            "chia hết cho 2 trả về `'Chẵn'`, chia hết cho 5 trả về `'Chia hết cho 5'`, ngược lại trả về `'Lẻ'`."
         ),
-        "function_name": "is_palindrome",
+        "function_name": "kiem_tra_so",
         "starter_code": (
-            "def is_palindrome(text):\n"
-            "    return text == text[::-1]\n"
+            "def kiem_tra_so(n):\n"
+            "    # Sửa lỗi thứ tự điều kiện if/elif\n"
+            "    if n % 2 == 0:\n"
+            "        return \"Chẵn\"\n"
+            "    elif n % 5 == 0:\n"
+            "        return \"Chia hết cho 5\"\n"
+            "    elif n % 2 == 0 and n % 5 == 0:\n"
+            "        return \"Chẵn và chia hết cho 5\"\n"
+            "    else:\n"
+            "        return \"Lẻ\"\n"
         ),
         "public_tests": [
-            {"args": ["madam"], "expected": True, "note": "Chuỗi đối xứng cơ bản"},
-            {"args": ["Race car"], "expected": True, "note": "Bỏ khoảng trắng và hoa/thường"},
-            {"args": ["python"], "expected": False, "note": "Không đối xứng"},
+            {"args": [10], "expected": "Chẵn và chia hết cho 5", "note": "Chia hết cho cả 2 và 5"},
+            {"args": [4], "expected": "Chẵn", "note": "Chỉ chia hết cho 2"},
+            {"args": [15], "expected": "Chia hết cho 5", "note": "Chỉ chia hết cho 5"},
         ],
         "hidden_tests": [
-            {"args": ["A man a plan a canal Panama"], "expected": True},
-            {"args": [""], "expected": True},
-            {"args": ["ab"], "expected": False},
+            {"args": [7], "expected": "Lẻ"},
+            {"args": [0], "expected": "Chẵn và chia hết cho 5"},
+            {"args": [-5], "expected": "Chia hết cho 5"},
         ],
         "reference_solution": (
-            "def is_palindrome(text):\n"
-            "    cleaned = text.replace(' ', '').lower()\n"
-            "    return cleaned == cleaned[::-1]\n"
+            "def kiem_tra_so(n):\n"
+            "    if n % 2 == 0 and n % 5 == 0:\n"
+            "        return \"Chẵn và chia hết cho 5\"\n"
+            "    elif n % 2 == 0:\n"
+            "        return \"Chẵn\"\n"
+            "    elif n % 5 == 0:\n"
+            "        return \"Chia hết cho 5\"\n"
+            "    else:\n"
+            "        return \"Lẻ\"\n"
         ),
         "common_errors": [
             {
-                "pattern": "unnormalized_palindrome",
-                "level_1": "Với `'madam'` thì đúng, nhưng vì sao `'Race car'` lại bị trả về `False`?",
-                "level_2": "Kiểm tra bước tiền xử lý chuỗi `text` trước khi đảo ngược so sánh.",
-                "level_3": "Chuỗi đầu vào có thể chứa chữ hoa và dấu cách. Ta có thể chuẩn hóa chuỗi bằng `.lower()` và `.replace(' ', '')` trước khi kiểm tra đối xứng.",
-                "level_4": "Hãy tạo một chuỗi đã loại bỏ khoảng trắng và đưa về chữ thường trước khi so sánh nó với phiên bản đảo ngược `[::-1]`.",
-            }
-        ],
+                "pattern": "branch_ordering",
+                "level_1": "Với `n = 10` hoặc `n = 0`, hàm đang trả về `'Chẵn'` thay vì `'Chẵn và chia hết cho 5'`.",
+                "level_2": "Hãy kiểm tra thứ tự các nhánh `if` và `elif` trong hàm.",
+                "level_3": "Điều kiện hẹp nhất (`n % 2 == 0 and n % 5 == 0`) phải được kiểm tra đầu tiên trước các điều kiện đơn lẻ.",
+                "level_4": "Đưa trường hợp chia hết cho cả 2 và 5 lên kiểm tra đầu tiên trước khi xét riêng từng điều kiện chia hết cho 2 hoặc 5.",     }   ],
     },
     {
-        "slug": "string-word-count",
-        "topic": "Chuỗi",
-        "title": "Đếm số từ trong câu",
-        "difficulty": "Dễ",
+        "slug": "ctrl-tinh-tien-dien",
+        "topic": "Luồng điều khiển",
+        "title": "Tính tiền điện theo bậc thang",
+        "difficulty": "Trung bình",
         "description": (
-            "Viết hàm `count_words(sentence)` đếm số từ trong chuỗi `sentence` "
-            "(các từ cách nhau bởi một hoặc nhiều khoảng trắng; chuỗi rỗng hoặc toàn dấu cách trả về `0`)."
+            "Viết hàm `tinh_tien_dien(kw)` tính tiền điện sinh hoạt theo bậc: 50 kWh đầu giá 1.700đ; "
+            "51-100 kWh giá 2.000đ; trên 100 kWh giá 2.500đ. Nếu `kw <= 0` trả về `0`."
         ),
-        "function_name": "count_words",
+        "function_name": "tinh_tien_dien",
         "starter_code": (
-            "def count_words(sentence):\n"
-            "    if not sentence:\n"
+            "def tinh_tien_dien(kw):\n"
+            "    if kw <= 0:\n"
             "        return 0\n"
-            "    return len(sentence.split(' '))\n"
+            "    if kw <= 50:\n"
+            "        return kw * 1700\n"
+            "    elif kw <= 100:\n"
+            "        return kw * 2000\n"
+            "    else:\n"
+            "        return kw * 2500\n"
         ),
         "public_tests": [
-            {"args": ["hoc lap trinh"], "expected": 3, "note": "3 từ"},
-            {"args": ["  hello   world  "], "expected": 2, "note": "Nhiều dấu cách thừa"},
-            {"args": ["   "], "expected": 0, "note": "Chỉ có khoảng trắng"},
+            {"args": [40], "expected": 68000, "note": "Bậc 1"},
+            {"args": [80], "expected": 145000, "note": "Bậc 2"},
+            {"args": [120], "expected": 235000, "note": "Bậc 3"},
         ],
         "hidden_tests": [
-            {"args": [""], "expected": 0},
-            {"args": ["Python"], "expected": 1},
-            {"args": ["a  b   c"], "expected": 3},
+            {"args": [0], "expected": 0},
+            {"args": [50], "expected": 85000},
+            {"args": [101], "expected": 187500},
         ],
         "reference_solution": (
-            "def count_words(sentence):\n"
-            "    return len(sentence.split())\n"
+            "def tinh_tien_dien(kw):\n"
+            "    if kw <= 0:\n"
+            "        return 0\n"
+            "    if kw <= 50:\n"
+            "        return kw * 1700\n"
+            "    elif kw <= 100:\n"
+            "        return 50 * 1700 + (kw - 50) * 2000\n"
+            "    else:\n"
+            "        return 50 * 1700 + 50 * 2000 + (kw - 100) * 2500\n"
         ),
         "common_errors": [
             {
-                "pattern": "split_with_space_arg",
-                "level_1": "Với `'  hello   world  '`, hàm đang đếm ra nhiều hơn 2 từ! Tại sao `.split(' ')` lại sinh ra các chuỗi rỗng?",
-                "level_2": "Kiểm tra cách gọi phương thức `.split(' ')` trong lệnh `return`.",
-                "level_3": "`s.split(' ')` tách theo TỪNG dấu cách đơn lẻ nên sinh ra chuỗi rỗng `''` khi có nhiều dấu cách liền nhau. Ngược lại, `s.split()` (không truyền tham số) tự gom mọi khoảng trắng và bỏ khoảng trắng đầu/cuối.",
-                "level_4": "Hãy gọi phương thức tách từ với cấu hình mặc định (không truyền ký tự tách cố định) để Python tự gom nhiều khoảng trắng liên tiếp.",
-            }
+                "pattern": "flat_tier_calculation",
+                "level_1": "Với `kw = 80`, tiền điện đang bị tính quá cao so với bậc thang lũy tiến.",
+                "level_2": "Mỗi bậc giá chỉ áp dụng cho số kWh nằm trong bậc đó, không áp dụng cho toàn bộ `kw`.",
+                "level_3": "Từ 51 đến 100 kWh: 50 kWh đầu tính giá 1700, phần dư `(kw - 50)` tính giá 2000.",
+                "level_4": "Tính tiền theo từng bậc lũy tiến rồi cộng dồn thay vì gộp sai công thức.",              }
         ],
     },
-    # --- Chủ đề 5: Danh sách ---
     {
-        "slug": "list-filter-positive",
-        "topic": "Danh sách",
-        "title": "Lọc giữ lại các số dương",
-        "difficulty": "Trung bình",
+        "slug": "ctrl-phan-tich-so-nguyen-to",
+        "topic": "Luồng điều khiển",
+        "title": "Phân tích số nguyên tố trong đoạn [a, b]",
+        "difficulty": "Khó",
         "description": (
-            "Viết hàm `keep_positive(nums)` trả về danh sách mới chỉ gồm các số dương (`> 0`) theo đúng thứ tự ban đầu."
+            "Viết hàm `phan_tich_so_nguyen_to(a, b)` cho đoạn `[a, b]` (nếu `a > b` thì hoán đổi hai đầu mút). "
+            "Tìm tất cả số nguyên tố trong đoạn và trả về bộ giá trị `(danh_sach_snt, tong_snt, cac_cap_sinh_doi, khoang_cach_lon_nhat)`. "
+            "Cặp sinh đôi là hai số nguyên tố liên tiếp trong danh sách hơn kém nhau đúng 2 đơn vị, ví dụ `(11, 13)`. "
+            "Khoảng cách lớn nhất là hiệu lớn nhất giữa hai số nguyên tố liên tiếp trong danh sách (bằng `0` nếu có ít hơn 2 số nguyên tố)."
         ),
-        "function_name": "keep_positive",
+        "function_name": "phan_tich_so_nguyen_to",
         "starter_code": (
-            "def keep_positive(nums):\n"
-            "    for x in nums:\n"
-            "        if x <= 0:\n"
-            "            nums.remove(x)\n"
-            "    return nums\n"
+            "def phan_tich_so_nguyen_to(a, b):\n"
+            "    if a > b:\n"
+            "        a, b = b, a\n"
+            "    ds_nguyen_to = []\n"
+            "    for num in range(max(2, a), b + 1):\n"
+            "        la_snt = True\n"
+            "        for i in range(2, int(num ** 0.5)):\n"
+            "            if num % i == 0:\n"
+            "                la_snt = False\n"
+            "                break\n"
+            "        if la_snt:\n"
+            "            ds_nguyen_to.append(num)\n"
+            "    cap_sinh_doi = []\n"
+            "    khoang_cach_max = 0\n"
+            "    for i in range(1, len(ds_nguyen_to)):\n"
+            "        kc = ds_nguyen_to[i] - ds_nguyen_to[i - 1]\n"
+            "        if kc == 2:\n"
+            "            cap_sinh_doi.append((ds_nguyen_to[i - 1], ds_nguyen_to[i]))\n"
+            "        if kc > khoang_cach_max:\n"
+            "            khoang_cach_max = kc\n"
+            "    return ds_nguyen_to, sum(ds_nguyen_to), cap_sinh_doi, khoang_cach_max\n"
         ),
         "public_tests": [
-            {"args": [[-1, -2, 3, 0, 5]], "expected": [3, 5], "note": "Hai số âm đứng cạnh nhau"},
-            {"args": [[0, -5, -10]], "expected": [], "note": "Không có số dương"},
-            {"args": [[4, 8]], "expected": [4, 8], "note": "Giữ nguyên"},
+            {"args": [1, 10], "expected": [[2, 3, 5, 7], 17, [[3, 5], [5, 7]], 2], "note": "Đoạn [1, 10]"},
+            {"args": [10, 20], "expected": [[11, 13, 17, 19], 60, [[11, 13], [17, 19]], 4], "note": "Đoạn [10, 20]"},
+            {"args": [24, 28], "expected": [[], 0, [], 0], "note": "Không có số nguyên tố"},
         ],
         "hidden_tests": [
-            {"args": [[-1, -1, -1]], "expected": []},
-            {"args": [[]], "expected": []},
-            {"args": [[1, -2, -3, 4]], "expected": [1, 4]},
+            {"args": [30, 1], "expected": [[2, 3, 5, 7, 11, 13, 17, 19, 23, 29], 129, [[3, 5], [5, 7], [11, 13], [17, 19]], 6]},
+            {"args": [100, 160], "expected": [[101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157], 1524, [[101, 103], [107, 109], [137, 139], [149, 151]], 14]},
+            {"args": [2, 2], "expected": [[2], 2, [], 0]},
         ],
         "reference_solution": (
-            "def keep_positive(nums):\n"
-            "    result = []\n"
-            "    for x in nums:\n"
-            "        if x > 0:\n"
-            "            result.append(x)\n"
-            "    return result\n"
+            "def phan_tich_so_nguyen_to(a, b):\n"
+            "    if a > b:\n"
+            "        a, b = b, a\n"
+            "    ds_nguyen_to = []\n"
+            "    for num in range(max(2, a), b + 1):\n"
+            "        la_snt = True\n"
+            "        for i in range(2, int(num ** 0.5) + 1):\n"
+            "            if num % i == 0:\n"
+            "                la_snt = False\n"
+            "                break\n"
+            "        if la_snt:\n"
+            "            ds_nguyen_to.append(num)\n"
+            "    cap_sinh_doi = []\n"
+            "    khoang_cach_max = 0\n"
+            "    for i in range(1, len(ds_nguyen_to)):\n"
+            "        kc = ds_nguyen_to[i] - ds_nguyen_to[i - 1]\n"
+            "        if kc == 2:\n"
+            "            cap_sinh_doi.append((ds_nguyen_to[i - 1], ds_nguyen_to[i]))\n"
+            "        if kc > khoang_cach_max:\n"
+            "            khoang_cach_max = kc\n"
+            "    return ds_nguyen_to, sum(ds_nguyen_to), cap_sinh_doi, khoang_cach_max\n"
         ),
         "common_errors": [
             {
-                "pattern": "mutate_while_iterating",
-                "level_1": "Tại sao với `[-1, -2, 3, 0, 5]`, số `-2` bị lọt lưới không bị xóa?",
-                "level_2": "Hãy chú ý dòng `nums.remove(x)` đang nằm bên trong vòng lặp `for x in nums:`.",
-                "level_3": "Khi xóa phần tử khỏi list ngay lúc đang duyệt `for` trên chính list đó, các phần tử phía sau bị dồn chỉ số lên trước khiến vòng lặp nhảy cóc qua phần tử kế tiếp.",
-                "level_4": "Thay vì sửa trực tiếp `nums`, hãy tạo một danh sách mới rỗng và chỉ `.append()` các phần tử `> 0` vào đó rồi trả về.",
+                "pattern": "off_by_one_sqrt_bound",
+                "level_1": "Một số hợp số chính phương (như 4, 9, 25) đang bị nhận nhầm là số nguyên tố.",
+                "level_2": "Hãy kiểm tra cận trên của vòng lặp `for i in range(...)` khi kiểm tra tính nguyên tố.",
+                "level_3": "Hàm `range(start, stop)` không bao gồm `stop`, nên phải cộng thêm 1 vào `int(num ** 0.5)`.",
+                "level_4": "Sửa `range(2, int(num ** 0.5))` thành `range(2, int(num ** 0.5) + 1)`.",
             }
         ],
     },
+    # --- Chủ đề 3: Hàm ---
     {
-        "slug": "list-second-largest",
-        "topic": "Danh sách",
-        "title": "Tìm số lớn thứ hai",
-        "difficulty": "Trung bình",
-        "description": (
-            "Viết hàm `second_largest(nums)` trả về giá trị lớn thứ hai (khác giá trị lớn nhất) trong danh sách `nums`. "
-            "Nếu danh sách có ít hơn 2 giá trị phân biệt, trả về `None`."
-        ),
-        "function_name": "second_largest",
-        "starter_code": (
-            "def second_largest(nums):\n"
-            "    if len(nums) < 2:\n"
-            "        return None\n"
-            "    nums_sorted = sorted(nums)\n"
-            "    return nums_sorted[-2]\n"
-        ),
-        "public_tests": [
-            {"args": [[3, 1, 4, 2]], "expected": 3, "note": "Lớn nhất 4, lớn nhì 3"},
-            {"args": [[5, 5, 3]], "expected": 3, "note": "Giá trị 5 lặp lại không tính 2 lần"},
-            {"args": [[7, 7]], "expected": None, "note": "Chỉ có 1 giá trị phân biệt"},
-        ],
-        "hidden_tests": [
-            {"args": [[10]], "expected": None},
-            {"args": [[-5, -1, -3]], "expected": -3},
-            {"args": [[1, 2, 2, 2]], "expected": 1},
-        ],
-        "reference_solution": (
-            "def second_largest(nums):\n"
-            "    unique_vals = sorted(set(nums))\n"
-            "    if len(unique_vals) < 2:\n"
-            "        return None\n"
-            "    return unique_vals[-2]\n"
-        ),
-        "common_errors": [
-            {
-                "pattern": "duplicate_max_not_deduped",
-                "level_1": "Với `[5, 5, 3]`, hàm trả về `5` thay vì `3`. Nguyên nhân nào khiến giá trị lớn nhất bị đếm 2 lần?",
-                "level_2": "Kiểm tra bước sắp xếp `sorted(nums)` trước khi lấy phần tử `[-2]`.",
-                "level_3": "Danh sách đầu vào có thể chứa các giá trị trùng lặp. Cấu trúc `set(...)` giúp lọc chỉ giữ lại các giá trị phân biệt trước khi sắp xếp.",
-                "level_4": "Hãy lọc danh sách để chỉ giữ lại các giá trị phân biệt trước khi sắp xếp, rồi kiểm tra số lượng giá trị phân biệt có đủ từ hai trở lên hay không trước khi lấy phần tử lớn nhì.",
-            }
-        ],
-    },
-    {
-        "slug": "list-remove-duplicates",
-        "topic": "Danh sách",
-        "title": "Xóa phần tử trùng nhưng giữ thứ tự",
-        "difficulty": "Trung bình",
-        "description": (
-            "Viết hàm `unique_preserve_order(items)` trả về danh sách mới đã bỏ phần tử trùng lặp "
-            "nhưng vẫn giữ nguyên thứ tự xuất hiện đầu tiên."
-        ),
-        "function_name": "unique_preserve_order",
-        "starter_code": (
-            "def unique_preserve_order(items):\n"
-            "    return list(set(items))\n"
-        ),
-        "public_tests": [
-            {"args": [[3, 1, 2, 1, 3]], "expected": [3, 1, 2], "note": "Giữ thứ tự 3 -> 1 -> 2"},
-            {"args": [["b", "a", "b", "c"]], "expected": ["b", "a", "c"], "note": "Giữ thứ tự chữ"},
-            {"args": [[]], "expected": [], "note": "Danh sách rỗng"},
-        ],
-        "hidden_tests": [
-            {"args": [[10, 20, 10, 30, 20]], "expected": [10, 20, 30]},
-            {"args": [[5]], "expected": [5]},
-            {"args": [[2, 2, 2]], "expected": [2]},
-        ],
-        "reference_solution": (
-            "def unique_preserve_order(items):\n"
-            "    seen = set()\n"
-            "    result = []\n"
-            "    for item in items:\n"
-            "        if item not in seen:\n"
-            "            seen.add(item)\n"
-            "            result.append(item)\n"
-            "    return result\n"
-        ),
-        "common_errors": [
-            {
-                "pattern": "set_loses_order",
-                "level_1": "Vì sao `list(set(items))` bỏ được phần tử trùng nhưng thứ tự các phần tử lại bị xáo trộn?",
-                "level_2": "Kiểm tra việc dùng `set(items)` làm kết quả trả về trực tiếp.",
-                "level_3": "`set` trong Python là tập hợp không đảm bảo thứ tự ban đầu. Để giữ thứ tự, ta cần duyệt lần lượt qua `items` và ghi nhớ phần tử đã gặp.",
-                "level_4": "Hãy khởi tạo một danh sách kết quả và một tập hợp đánh dấu phần tử đã gặp; khi duyệt tuần tự đầu vào, chỉ bổ sung phần tử vào kết quả và tập đánh dấu nếu nó chưa từng xuất hiện.",
-            }
-        ],
-    },
-    # --- Chủ đề 6: Hàm ---
-    {
-        "slug": "func-gcd",
+        "slug": "func-tinh-giai-thua",
         "topic": "Hàm",
-        "title": "Ước chung lớn nhất (Euclid)",
-        "difficulty": "Trung bình",
+        "title": "Tính giai thừa của số nguyên không âm",
+        "difficulty": "Dễ",
         "description": (
-            "Viết hàm `gcd(a, b)` tìm ước chung lớn nhất của hai số nguyên dương `a, b` bằng thuật toán Euclid."
+            "Viết hàm `tinh_giai_thua(n)` tính `n!`. Nếu `n = 0` hoặc `1` trả về `1`. "
+            "Nếu `n < 0` trả về `'No'`."
         ),
-        "function_name": "gcd",
+        "function_name": "tinh_giai_thua",
         "starter_code": (
-            "def gcd(a, b):\n"
-            "    while b != 0:\n"
-            "        a = b\n"
-            "        b = a % b\n"
-            "    return a\n"
+            "def tinh_giai_thua(n):\n"
+            "    if n < 0:\n"
+            "        return 'No'\n"
+            "    kq = 1\n"
+            "    for i in range(1, n):\n"
+            "        kq *= i\n"
+            "    return kq\n"
         ),
         "public_tests": [
-            {"args": [12, 18], "expected": 6, "note": "UCLN(12, 18) = 6"},
-            {"args": [17, 5], "expected": 1, "note": "Hai số nguyên tố cùng nhau"},
-            {"args": [24, 24], "expected": 24, "note": "Hai số bằng nhau"},
+            {"args": [5], "expected": 120, "note": "5! = 120"},
+            {"args": [0], "expected": 1, "note": "0! = 1"},
+            {"args": [-3], "expected": "No", "note": "Số âm"},
         ],
         "hidden_tests": [
-            {"args": [100, 25], "expected": 25},
-            {"args": [48, 36], "expected": 12},
-            {"args": [1, 99], "expected": 1},
+            {"args": [1], "expected": 1},
+            {"args": [10], "expected": 3628800},
+            {"args": [20], "expected": 2432902008176640000},
         ],
         "reference_solution": (
-            "def gcd(a, b):\n"
-            "    while b != 0:\n"
-            "        a, b = b, a % b\n"
-            "    return a\n"
+            "def tinh_giai_thua(n):\n"
+            "    if n < 0:\n"
+            "        return 'No'\n"
+            "    kq = 1\n"
+            "    for i in range(1, n + 1):\n"
+            "        kq *= i\n"
+            "    return kq\n"
         ),
-        "common_errors": [
+       "common_errors": [
             {
-                "pattern": "sequential_swap_overwrites_a",
-                "level_1": "Quan sát Execution Trace ở dòng gán `b = a % b`: lúc này biến `a` có còn giữ giá trị cũ trước đó không?",
-                "level_2": "Kiểm tra hai dòng gán tuần tự `a = b` và `b = a % b` trong vòng lặp `while`.",
-                "level_3": "Khi viết `a = b` trước rồi mới tính `a % b`, giá trị `a` đã bị ghi đè thành `b`, khiến `a % b` luôn bằng `0` ngay lượt đầu tiên!",
-                "level_4": "Hãy dùng gán đồng thời (tuple unpacking) hoặc dùng biến tạm để giữ giá trị `a` cũ trước khi cập nhật `b`.",
-            }
+                "pattern": "off_by_one_range",
+                "level_1": "Kết quả giai thừa hiện tại đang là `(n-1)!` thay vì `n!`.",
+                "level_2": "Hãy kiểm tra giá trị kết thúc của khoảng lặp trong vòng `for`.",
+                "level_3": "Khoảng lặp hiện tại đang dừng trước `n` nên thiếu thừa số cuối cùng.",
+                "level_4": "Mở rộng cận trên của khoảng lặp thêm 1 đơn vị để vòng lặp nhân đủ tới giá trị mục tiêu.",            }
         ],
     },
     {
-        "slug": "func-fibonacci-nth",
+        "slug": "func-fibonacci",
         "topic": "Hàm",
-        "title": "Số Fibonacci thứ n",
+        "title": "Tìm số Fibonacci bằng thuật toán đệ quy",
         "difficulty": "Trung bình",
         "description": (
-            "Viết hàm `fibonacci(n)` trả về số Fibonacci thứ `n` (`F(0) = 0, F(1) = 1, F(n) = F(n-1) + F(n-2)` với `n >= 0`)."
+            "Viết hàm `fibonacci(n)` tính số Fibonacci thứ `n` bằng thuật toán đệ quy "
+            "(`F(0)=0, F(1)=1, F(n)=F(n-1)+F(n-2)`). Nếu `n < 0` trả về `None`."
         ),
         "function_name": "fibonacci",
         "starter_code": (
             "def fibonacci(n):\n"
-            "    if n <= 1:\n"
-            "        return n\n"
-            "    a, b = 0, 1\n"
-            "    for _ in range(2, n):\n"
-            "        a, b = b, a + b\n"
-            "    return b\n"
+            "    if n < 0:\n"
+            "        return None\n"
+            "    if n == 0:\n"
+            "        return 0\n"
+            "    # Thiếu điều kiện dừng cho n == 1\n"
+            "    return fibonacci(n - 1) + fibonacci(n - 2)\n"
         ),
         "public_tests": [
+            {"args": [6], "expected": 8, "note": "F(6) = 8"},
             {"args": [0], "expected": 0, "note": "F(0) = 0"},
-            {"args": [6], "expected": 8, "note": "0, 1, 1, 2, 3, 5, 8"},
-            {"args": [2], "expected": 1, "note": "F(2) = 1"},
+            {"args": [10], "expected": 55, "note": "F(10) = 55"},
         ],
         "hidden_tests": [
             {"args": [1], "expected": 1},
-            {"args": [10], "expected": 55},
-            {"args": [7], "expected": 13},
+            {"args": [15], "expected": 610},
+            {"args": [-1], "expected": None},
         ],
         "reference_solution": (
             "def fibonacci(n):\n"
-            "    if n <= 1:\n"
-            "        return n\n"
-            "    a, b = 0, 1\n"
-            "    for _ in range(2, n + 1):\n"
-            "        a, b = b, a + b\n"
-            "    return b\n"
+            "    if n < 0:\n"
+            "        return None\n"
+            "    if n == 0:\n"
+            "        return 0\n"
+            "    if n == 1:\n"
+            "        return 1\n"
+            "    return fibonacci(n - 1) + fibonacci(n - 2)\n"
         ),
         "common_errors": [
             {
-                "pattern": "fib_range_off_by_one",
-                "level_1": "Với `n = 6`, hàm trả về `5` (tức `F(5)`) thay vì `8`. Vòng lặp đang chạy thiếu mất mấy bước?",
-                "level_2": "Kiểm tra cận trên trong `for _ in range(2, n):`.",
-                "level_3": "`range(2, n)` chỉ chạy tới `n - 1`, nên biến `b` mới tính tới `F(n - 1)` chứ chưa chạm tới `F(n)`.",
-                "level_4": "Hãy điều chỉnh cận trên của vòng lặp tăng thêm một đơn vị so với hiện tại để vòng lặp thực hiện đủ số bước tính tới phần tử thứ n.",
+                "pattern": "missing_base_case",
+                "level_1": "Khi `n = 1`, hàm gọi `fibonacci(0) + fibonacci(-1)` gây lỗi cộng với `None`.",
+                "level_2": "Hàm đệ quy Fibonacci cần hai trường hợp cơ sở: `n == 0` và `n == 1`.",
+                "level_3": "Thêm kiểm tra `if n == 1: return 1` trước lời gọi đệ quy.",
+                "level_4": "Bổ sung đầy đủ trường hợp cơ sở cho các giá trị đầu nhỏ trước khi tính tổng các bước tiếp theo.",            }
+        ],
+    },
+    {
+        "slug": "func-tinh-diem-trung-binh",
+        "topic": "Hàm",
+        "title": "Tính điểm trung bình có trọng số, kiểm tra hợp lệ và xếp loại",
+        "difficulty": "Khó",
+        "description": (
+            "Viết hàm `tinh_diem_trung_binh(*args, lam_tron=2, **kwargs)`. Mỗi điểm trong `*args` có trọng số mặc định là 1; "
+            "mỗi môn trong `**kwargs` có dạng `ten_mon=(diem, trong_so)`. Hai nhóm này được gộp chung khi tính điểm trung bình có trọng số. "
+            "Chỉ tính điểm hợp lệ (`0 <= điểm <= 10`) và trọng số hợp lệ (`trọng số > 0`); dữ liệu không hợp lệ bị bỏ qua. "
+            "Điểm trung bình được làm tròn theo `lam_tron` chữ số. Xếp loại dựa trên điểm đã làm tròn: `>= 9` 'Xuất sắc', `>= 8` 'Giỏi', `>= 6.5` 'Khá', `>= 5` 'Trung bình', còn lại 'Yếu'. "
+            "Trả về bộ `(điểm trung bình, xếp loại)`; nếu không có dữ liệu hợp lệ nào thì trả về `(0.0, 'Không có dữ liệu')`."
+        ),
+        "function_name": "tinh_diem_trung_binh",
+        "starter_code": (
+            "def tinh_diem_trung_binh(*args, lam_tron=2, **kwargs):\n"
+            "    def xep_loai(d):\n"
+            "        if d >= 9:\n"
+            "            return \"Xuất sắc\"\n"
+            "        elif d >= 8:\n"
+            "            return \"Giỏi\"\n"
+            "        elif d >= 6.5:\n"
+            "            return \"Khá\"\n"
+            "        elif d >= 5:\n"
+            "            return \"Trung bình\"\n"
+            "        return \"Yếu\"\n"
+            "    tong_diem = 0.0\n"
+            "    tong_trong_so = 0.0\n"
+            "    # Sửa lỗi: dữ liệu không hợp lệ chưa được lọc và chưa chặn chia cho 0\n"
+            "    for diem in args:\n"
+            "        tong_diem += diem\n"
+            "        tong_trong_so += 1\n"
+            "    for diem, trong_so in kwargs.values():\n"
+            "        tong_diem += diem * trong_so\n"
+            "        tong_trong_so += trong_so\n"
+            "    diem_tb = round(tong_diem / tong_trong_so, lam_tron)\n"
+            "    return diem_tb, xep_loai(diem_tb)\n"
+        ),
+        "public_tests": [
+            {"args": [8.0, 7.5, 9.0], "expected": [8.17, "Giỏi"], "note": "Chỉ có *args"},
+            {"args": [], "kwargs": {"toan": [9.0, 2], "van": [7.0, 1], "anh": [8.0, 1]}, "expected": [8.25, "Giỏi"], "note": "Chỉ có **kwargs"},
+            {"args": [5.0, 6.0], "kwargs": {"toan": [9.0, 2]}, "expected": [7.25, "Khá"], "note": "Kết hợp *args và **kwargs"},
+        ],
+        "hidden_tests": [
+            {"args": [11, -1, 4.0], "kwargs": {"tin": [12, 3], "ly": [3.5, 2]}, "expected": [3.67, "Yếu"]},
+            {"args": [], "kwargs": {"toan": [8.0, 0], "van": [7.0, 0]}, "expected": [0.0, "Không có dữ liệu"]},
+            {"args": [9.5, 10.0], "kwargs": {"lam_tron": 1, "ly": [9.0, 2]}, "expected": [9.4, "Xuất sắc"]},
+        ],
+        "reference_solution": (
+            "def tinh_diem_trung_binh(*args, lam_tron=2, **kwargs):\n"
+            "    def xep_loai(d):\n"
+            "        if d >= 9:\n"
+            "            return \"Xuất sắc\"\n"
+            "        elif d >= 8:\n"
+            "            return \"Giỏi\"\n"
+            "        elif d >= 6.5:\n"
+            "            return \"Khá\"\n"
+            "        elif d >= 5:\n"
+            "            return \"Trung bình\"\n"
+            "        return \"Yếu\"\n"
+            "    tong_diem = 0.0\n"
+            "    tong_trong_so = 0.0\n"
+            "    for diem in args:\n"
+            "        if 0 <= diem <= 10:\n"
+            "            tong_diem += diem\n"
+            "            tong_trong_so += 1\n"
+            "    for diem, trong_so in kwargs.values():\n"
+            "        if 0 <= diem <= 10 and trong_so > 0:\n"
+            "            tong_diem += diem * trong_so\n"
+            "            tong_trong_so += trong_so\n"
+            "    if tong_trong_so == 0:\n"
+            "        return 0.0, \"Không có dữ liệu\"\n"
+            "    diem_tb = round(tong_diem / tong_trong_so, lam_tron)\n"
+            "    return diem_tb, xep_loai(diem_tb)\n"
+        ),
+        "common_errors": [
+            {
+                "pattern": "invalid_data_not_filtered",
+                "level_1": "Nếu truyền điểm ngoài `[0, 10]` hoặc trọng số `<= 0`, kết quả có thể bị sai hoặc chia cho 0.",
+                "level_2": "Hãy kiểm tra điều kiện lọc dữ liệu hợp lệ trước khi cộng vào `tong_diem` và `tong_trong_so`.",
+                "level_3": "Kiểm tra `0 <= diem <= 10` cho `*args` và `0 <= diem <= 10 and trong_so > 0` cho `**kwargs`.",
+                "level_4": "Kiểm tra trường hợp tổng trọng số bằng 0 trước khi thực hiện phép chia để trả về giá trị mặc định và thông báo phù hợp.",            }
+        ],
+    },
+    # --- Chủ đề 4: Chuỗi ký tự ---
+    {
+        "slug": "str-xuly-chuoi",
+        "topic": "Chuỗi ký tự",
+        "title": "Đếm từ và đảo ngược văn bản",
+        "difficulty": "Dễ",
+        "description": (
+            "Viết hàm `xuly_chuoi(s)` nhận vào chuỗi `s`, trả về bộ giá trị gồm số lượng từ "
+            "và chuỗi đảo ngược nguyên bản."
+        ),
+        "function_name": "xuly_chuoi",
+        "starter_code": (
+            "def xuly_chuoi(s):\n"
+            "    cac_tu = s.strip().split()\n"
+            "    chuoi_dao = s.strip()[::-1]\n"
+            "    return len(cac_tu), chuoi_dao\n"
+        ),
+        "public_tests": [
+            {"args": ["Python rat thu vi"], "expected": [4, "iv uht tar nohtyP"], "note": "Chuỗi bình thường"},
+            {"args": ["  Xin chao  "], "expected": [2, "  oahc niX  "], "note": "Có khoảng trắng đầu cuối"},
+            {"args": ["   "], "expected": [0, "   "], "note": "Chỉ có khoảng trắng"},
+        ],
+        "hidden_tests": [
+            {"args": [""], "expected": [0, ""]},
+            {"args": ["Hello"], "expected": [1, "olleH"]},
+            {"args": ["a  b   c"], "expected": [3, "c   b  a"]},
+        ],
+        "reference_solution": (
+            "def xuly_chuoi(s):\n"
+            "    cac_tu = s.strip().split()\n"
+            "    chuoi_dao = s[::-1]\n"
+            "    return len(cac_tu), chuoi_dao\n"
+        ),
+        "common_errors": [
+            {
+                "pattern": "strip_before_reverse",
+                "level_1": "Chuỗi đảo ngược đang bị mất khoảng trắng ở đầu và cuối so với chuỗi gốc.",
+                "level_2": "Hãy kiểm tra dòng tạo `chuoi_dao`: đề bài yêu cầu đảo ngược chuỗi nguyên bản.",
+                "level_3": "Chỉ dùng `.strip()` khi tách từ để đếm, không dùng khi đảo ngược chuỗi `s`.",
+                "level_4": "Đảo ngược trực tiếp chuỗi gốc mà không cắt bỏ khoảng trắng hai đầu trước khi so sánh đối xứng.",
             }
         ],
     },
     {
-        "slug": "func-merge-sorted",
-        "topic": "Hàm",
-        "title": "Gộp hai danh sách đã sắp xếp",
+        "slug": "str-kiem-tra-palindrome",
+        "topic": "Chuỗi ký tự",
+        "title": "Kiểm tra chuỗi đối xứng (Palindrome)",
         "difficulty": "Trung bình",
         "description": (
-            "Viết hàm `merge_sorted(a, b)` nhận vào hai danh sách số nguyên đã sắp xếp tăng dần `a` và `b`, "
-            "trả về một danh sách mới chứa toàn bộ phần tử theo thứ tự tăng dần."
+            "Viết hàm `kiem_tra_palindrome(s)` kiểm tra chuỗi đối xứng sau khi đã loại bỏ khoảng trắng, "
+            "dấu câu và không phân biệt chữ hoa/thường."
         ),
-        "function_name": "merge_sorted",
+        "function_name": "kiem_tra_palindrome",
         "starter_code": (
-            "def merge_sorted(a, b):\n"
-            "    i, j = 0, 0\n"
-            "    res = []\n"
-            "    while i < len(a) and j < len(b):\n"
-            "        if a[i] <= b[j]:\n"
-            "            res.append(a[i])\n"
-            "            i += 1\n"
-            "        else:\n"
-            "            res.append(b[j])\n"
-            "            j += 1\n"
-            "    return res\n"
+            "def kiem_tra_palindrome(s):\n"
+            "    # Sửa lỗi chưa lọc ký tự chữ/số và chữ hoa/thường\n"
+            "    return s == s[::-1]\n"
         ),
         "public_tests": [
-            {"args": [[1, 3, 5], [2, 4, 6]], "expected": [1, 2, 3, 4, 5, 6], "note": "Gộp xen kẽ"},
-            {"args": [[1, 2], [3, 4, 5]], "expected": [1, 2, 3, 4, 5], "note": "Danh sách b dài hơn"},
-            {"args": [[], [1, 2]], "expected": [1, 2], "note": "Một danh sách rỗng"},
+            {"args": ["A man, a plan, a canal: Panama"], "expected": True, "note": "Có dấu câu và hoa thường"},
+            {"args": ["Python Programming"], "expected": False, "note": "Không đối xứng"},
+            {"args": ["RaceCar"], "expected": True, "note": "Khác hoa thường"},
         ],
         "hidden_tests": [
-            {"args": [[1, 5], []], "expected": [1, 5]},
-            {"args": [[1, 2, 2], [2, 3]], "expected": [1, 2, 2, 2, 3]},
-            {"args": [[], []], "expected": []},
+            {"args": [""], "expected": True},
+            {"args": ["Was it a car or a cat I saw?"], "expected": True},
+            {"args": ["Hello, World!"], "expected": False},
         ],
         "reference_solution": (
-            "def merge_sorted(a, b):\n"
-            "    i, j = 0, 0\n"
-            "    res = []\n"
-            "    while i < len(a) and j < len(b):\n"
-            "        if a[i] <= b[j]:\n"
-            "            res.append(a[i])\n"
-            "            i += 1\n"
-            "        else:\n"
-            "            res.append(b[j])\n"
-            "            j += 1\n"
-            "    res.extend(a[i:])\n"
-            "    res.extend(b[j:])\n"
-            "    return res\n"
+            "def kiem_tra_palindrome(s):\n"
+            "    chuoi_sach = \"\".join(c.lower() for c in s if c.isalnum())\n"
+            "    return chuoi_sach == chuoi_sach[::-1]\n"
         ),
         "common_errors": [
             {
-                "pattern": "missing_tail_elements",
-                "level_1": "Khi một trong hai danh sách cạn trước (ví dụ `[1, 2]` và `[3, 4, 5]`), những phần tử còn dư ở danh sách kia đang đi đâu?",
-                "level_2": "Kiểm tra phần code ngay sau khi vòng lặp `while i < len(a) and j < len(b):` kết thúc.",
-                "level_3": "Điều kiện `and` làm vòng `while` dừng ngay khi 1 danh sách hết phần tử. Các phần tử còn sót lại ở danh sách kia chưa được nối vào `res`.",
-                "level_4": "Sau vòng lặp `while`, hãy nối thêm phần còn lại của `a` từ vị trí `i` và phần còn lại của `b` từ vị trí `j` vào `res`.",
+                "pattern": "missing_normalization",
+                "level_1": "Các chuỗi như `'RaceCar'` đang bị trả về `False`.",
+                "level_2": "Cần làm sạch chuỗi (chỉ giữ chữ và số, chuyển về chữ thường) trước khi so sánh đảo ngược.",
+                "level_3": "Dùng `c.isalnum()` để lọc ký tự và `c.lower()` để đưa về chữ thường.",
+                "level_4": "Lọc giữ lại ký tự chữ và số, chuyển về chữ thường rồi so sánh chuỗi đã làm sạch với bản đảo ngược của chính nó.",            }
+        ],
+    },
+    {
+        "slug": "str-chuan-hoa-email",
+        "topic": "Chuỗi ký tự",
+        "title": "Chuẩn hóa họ tên, bỏ dấu tiếng Việt và tạo email sinh viên không trùng",
+        "difficulty": "Khó",
+        "description": (
+            "Viết hàm `chuan_hoa_ho_ten_va_tao_email(ho_ten, mssv, ds_email_da_co=(), ten_mien='sis.hust.edu.vn')` thực hiện lần lượt: "
+            "(1) Loại bỏ khoảng trắng thừa và chuẩn hóa họ tên về dạng Title Case (chữ cái đầu mỗi từ viết hoa, các chữ còn lại viết thường). "
+            "(2) Tạo email theo cấu trúc: tên + dấu chấm (`.`) + chữ cái đầu của họ và tên đệm + MSSV bỏ 2 ký tự đầu + `@` + tên miền. Phần trước dấu `@` viết thường hoàn toàn và không dấu tiếng Việt (chữ đ chuyển thành d). "
+            "(3) Nếu email vừa tạo đã có trong `ds_email_da_co` thì thêm số thứ tự 2, 3, ... vào ngay trước dấu `@` cho đến khi không còn trùng. "
+            "Trả về `None` nếu họ tên rỗng, hoặc MSSV không phải toàn chữ số, hoặc MSSV ngắn hơn 6 ký tự. Trường hợp hợp lệ trả về bộ `(ho_ten_chuan, email)`."
+        ),
+        "function_name": "chuan_hoa_ho_ten_va_tao_email",
+        "starter_code": (
+            "import unicodedata\n"
+            "def bo_dau(s):\n"
+            "    s = s.replace(\"đ\", \"d\").replace(\"Đ\", \"D\")\n"
+            "    s = unicodedata.normalize(\"NFD\", s)\n"
+            "    return \"\".join(c for c in s if unicodedata.category(c) != \"Mn\")\n"
+            "def chuan_hoa_ho_ten_va_tao_email(ho_ten, mssv, ds_email_da_co=(), ten_mien=\"sis.hust.edu.vn\"):\n"
+            "    cac_tu = ho_ten.strip().split()\n"
+            "    mssv = mssv.strip()\n"
+            "    if not cac_tu or not mssv.isdigit() or len(mssv) < 6:\n"
+            "        return None\n"
+            "    ho_ten_chuan = \" \".join(t.capitalize() for t in cac_tu)\n"
+            "    ten = bo_dau(cac_tu[-1]).lower()\n"
+            "    tiet_tat = \"\".join(bo_dau(t[0]).lower() for t in cac_tu[:-1])\n"
+            "    goc = f\"{ten}.{tiet_tat}{mssv[2:]}\"\n"
+            "    email = f\"{goc}@{ten_mien}\"\n"
+            "    # Xử lý thêm số thứ tự nếu trùng\n"
+            "    return ho_ten_chuan, email\n"
+        ),
+        "public_tests": [
+            {"args": ["Trần Minh Chi", "202618568"], "expected": ["Trần Minh Chi", "chi.tm2618568@sis.hust.edu.vn"], "note": "Cơ bản"},
+            {"args": ["  nguyễn   văn  ANH ", "202512345"], "expected": ["Nguyễn Văn Anh", "anh.nv2512345@sis.hust.edu.vn"], "note": "Thừa khoảng trắng và hoa thường"},
+            {"args": ["ĐẶNG thị hương", "202400123"], "expected": ["Đặng Thị Hương", "huong.dt2400123@sis.hust.edu.vn"], "note": "Có chữ Đ"},
+        ],
+        "hidden_tests": [
+            {"args": ["Lê Văn Nam", "202611111", ["nam.lv2611111@sis.hust.edu.vn"]], "expected": ["Lê Văn Nam", "nam.lv26111112@sis.hust.edu.vn"]},
+            {"args": ["Lê Văn Nam", "202611111", ["nam.lv2611111@sis.hust.edu.vn", "nam.lv26111112@sis.hust.edu.vn"]], "expected": ["Lê Văn Nam", "nam.lv26111113@sis.hust.edu.vn"]},
+            {"args": ["An Bình", "20A61"], "expected": None},
+        ],
+        "reference_solution": (
+            "import unicodedata\n"
+            "def bo_dau(s):\n"
+            "    s = s.replace(\"đ\", \"d\").replace(\"Đ\", \"D\")\n"
+            "    s = unicodedata.normalize(\"NFD\", s)\n"
+            "    return \"\".join(c for c in s if unicodedata.category(c) != \"Mn\")\n"
+            "def chuan_hoa_ho_ten_va_tao_email(ho_ten, mssv, ds_email_da_co=(), ten_mien=\"sis.hust.edu.vn\"):\n"
+            "    cac_tu = ho_ten.strip().split()\n"
+            "    mssv = mssv.strip()\n"
+            "    if not cac_tu or not mssv.isdigit() or len(mssv) < 6:\n"
+            "        return None\n"
+            "    ho_ten_chuan = \" \".join(t.capitalize() for t in cac_tu)\n"
+            "    ten = bo_dau(cac_tu[-1]).lower()\n"
+            "    tiet_tat = \"\".join(bo_dau(t[0]).lower() for t in cac_tu[:-1])\n"
+            "    goc = f\"{ten}.{tiet_tat}{mssv[2:]}\"\n"
+            "    email = f\"{goc}@{ten_mien}\"\n"
+            "    stt = 1\n"
+            "    while email in ds_email_da_co:\n"
+            "        stt += 1\n"
+            "        email = f\"{goc}{stt}@{ten_mien}\"\n"
+            "    return ho_ten_chuan, email\n"
+        ),
+        "common_errors": [
+            {
+                "pattern": "missing_duplicate_email_loop",
+                "level_1": "Khi email đã có trong `ds_email_da_co`, hàm vẫn trả về email bị trùng.",
+                "level_2": "Cần dùng vòng lặp `while email in ds_email_da_co:` để tăng dần số thứ tự.",
+                "level_3": "Bắt đầu `stt = 1`, mỗi lần trùng thì tăng `stt += 1` và tạo lại `f\"{goc}{stt}@{ten_mien}\"`.",
+                "level_4": "Thêm vòng lặp `while email in ds_email_da_co:` ngay trước câu lệnh `return ho_ten_chuan, email`.",
+            }
+        ],
+    },
+    # --- Chủ đề 5: Danh sách, Tập hợp, Từ điển và Bộ giá trị ---
+    {
+        "slug": "col-loc-duy-nhat",
+        "topic": "Danh sách, Tập hợp, Từ điển và Bộ giá trị",
+        "title": "Lọc phần tử duy nhất và sắp xếp giảm dần",
+        "difficulty": "Dễ",
+        "description": (
+            "Viết hàm `loc_duy_nhat_va_sap_xep(lst)` lọc các phần tử duy nhất trong danh sách `lst` "
+            "và trả về danh sách được sắp xếp giảm dần."
+        ),
+        "function_name": "loc_duy_nhat_va_sap_xep",
+        "starter_code": (
+            "def loc_duy_nhat_va_sap_xep(lst):\n"
+            "    tap_hop = set(lst)\n"
+            "    return sorted(list(tap_hop))\n"
+        ),
+        "public_tests": [
+            {"args": [[5, 2, 8, 2, 5, 1, 9]], "expected": [9, 8, 5, 2, 1], "note": "Có phần tử trùng"},
+            {"args": [[3, 3, 3]], "expected": [3], "note": "Tất cả giống nhau"},
+            {"args": [[]], "expected": [], "note": "Danh sách rỗng"},
+        ],
+        "hidden_tests": [
+            {"args": [[10, -1, 10, 0, -1]], "expected": [10, 0, -1]},
+            {"args": [[1]], "expected": [1]},
+            {"args": [[7, 3, 9, 3, 7, 9, 1]], "expected": [9, 7, 3, 1]},
+        ],
+        "reference_solution": (
+            "def loc_duy_nhat_va_sap_xep(lst):\n"
+            "    tap_hop = set(lst)\n"
+            "    return sorted(list(tap_hop), reverse=True)\n"
+        ),
+        "common_errors": [
+            {
+                "pattern": "wrong_sort_order",
+                "level_1": "Danh sách trả về đang được sắp xếp tăng dần thay vì giảm dần.",
+                "level_2": "Hãy kiểm tra tham số thứ hai của hàm `sorted(...)`.",
+                "level_3": "Để sắp xếp giảm dần trong Python, truyền tham số `reverse=True` vào `sorted()`.",
+                "level_4": "Đổi `sorted(list(tap_hop))` thành `sorted(list(tap_hop), reverse=True)`.",
+            }
+        ],
+    },
+    {
+        "slug": "col-dem-tan-suat-tu",
+        "topic": "Danh sách, Tập hợp, Từ điển và Bộ giá trị",
+        "title": "Thống kê tần suất xuất hiện của từ trong đoạn văn",
+        "difficulty": "Trung bình",
+        "description": (
+            "Viết hàm `dem_tan_suat_tu(van_ban)` loại bỏ dấu câu (`. , ! ? ; :`), đưa văn bản về chữ thường "
+            "và trả về từ điển đếm số lần xuất hiện của mỗi từ."
+        ),
+        "function_name": "dem_tan_suat_tu",
+        "starter_code": (
+            "def dem_tan_suat_tu(van_ban):\n"
+            "    for dau in [\".\", \",\", \"!\", \"?\", \";\", \":\"]:\n"
+            "        van_ban = van_ban.replace(dau, \"\")\n"
+            "    cac_tu = van_ban.lower().split()\n"
+            "    tan_suat = {}\n"
+            "    for tu in cac_tu:\n"
+            "        tan_suat[tu] = 1\n"
+            "    return tan_suat\n"
+        ),
+        "public_tests": [
+            {"args": ["Học, học nữa, học mãi!"], "expected": {"học": 3, "nữa": 1, "mãi": 1}, "note": "Văn bản tiếng Việt"},
+            {"args": ["Python is easy. Python is powerful."], "expected": {"python": 2, "is": 2, "easy": 1, "powerful": 1}, "note": "Văn bản tiếng Anh"},
+            {"args": ["... , ! ?"], "expected": {}, "note": "Chỉ có dấu câu"},
+        ],
+        "hidden_tests": [
+            {"args": ["Hello hello HELLO"], "expected": {"hello": 3}},
+            {"args": ["a b a b a"], "expected": {"a": 3, "b": 2}},
+            {"args": ["Xin chào! Xin chào; bạn, bạn?"], "expected": {"xin": 2, "chào": 2, "bạn": 2}},
+        ],
+        "reference_solution": (
+            "def dem_tan_suat_tu(van_ban):\n"
+            "    for dau in [\".\", \",\", \"!\", \"?\", \";\", \":\"]:\n"
+            "        van_ban = van_ban.replace(dau, \"\")\n"
+            "    cac_tu = van_ban.lower().split()\n"
+            "    tan_suat = {}\n"
+            "    for tu in cac_tu:\n"
+            "        tan_suat[tu] = tan_suat.get(tu, 0) + 1\n"
+            "    return tan_suat\n"
+        ),
+        "common_errors": [
+            {
+                "pattern": "overwrite_instead_of_increment",
+                "level_1": "Mọi từ trong từ điển đều có giá trị `1`, không cộng dồn khi từ lặp lại.",
+                "level_2": "Hãy kiểm tra dòng cập nhật `tan_suat[tu]` trong vòng lặp `for`.",
+                "level_3": "Dùng `tan_suat.get(tu, 0) + 1` để lấy số đếm cũ (mặc định 0) rồi cộng thêm 1.",
+                "level_4": "Đổi `tan_suat[tu] = 1` thành `tan_suat[tu] = tan_suat.get(tu, 0) + 1`.",
+            }
+        ],
+    },
+    {
+        "slug": "col-thong-ke-sinh-vien",
+        "topic": "Danh sách, Tập hợp, Từ điển và Bộ giá trị",
+        "title": "Thống kê sinh viên theo lớp, loại trùng và xếp loại học lực",
+        "difficulty": "Khó",
+        "description": (
+            "Viết hàm `thong_ke_sinh_vien(danh_sach_sv)` nhận danh sách sinh viên, mỗi sinh viên là một từ điển dạng `{'ten': ..., 'lop': ..., 'diem': ...}`. Xử lý lần lượt: "
+            "(1) Nếu một sinh viên (cùng tên và cùng lớp) xuất hiện nhiều lần thì chỉ giữ lại lần có điểm cao nhất. "
+            "(2) Gom sinh viên theo lớp; các lớp được liệt kê theo thứ tự tên lớp tăng dần. "
+            "Kết quả mỗi lớp là từ điển gồm 4 khóa: `dssv` (tên sinh viên sắp xếp theo điểm giảm dần, bằng điểm thì xếp tên theo thứ tự tăng dần), `diem_trung_binh` (làm tròn 2 chữ số), "
+            "`thu_khoa` (DANH SÁCH tên tất cả sinh viên có điểm cao nhất, sắp xếp tăng dần), `phan_loai` (số sinh viên mỗi loại: 'Giỏi' >= 8, 'Khá' >= 6.5, 'Trung bình' >= 5, 'Yếu' < 5). "
+            "Trả về bộ `(ket_qua, lop_dan_dau)`, trong đó `lop_dan_dau` là lớp có điểm trung bình cao nhất (nếu bằng nhau thì lấy lớp đứng trước theo thứ tự tên lớp). Với danh sách rỗng trả về `({}, None)`."
+        ),
+        "function_name": "thong_ke_sinh_vien",
+        "starter_code": (
+            "def thong_ke_sinh_vien(danh_sach_sv):\n"
+            "    diem_tot_nhat = {}\n"
+            "    for sv in danh_sach_sv:\n"
+            "        khoa = (sv[\"lop\"], sv[\"ten\"])\n"
+            "        diem_tot_nhat[khoa] = sv[\"diem\"]\n"
+            "    nhom_lop = {}\n"
+            "    for (lop, ten), diem in diem_tot_nhat.items():\n"
+            "        nhom_lop.setdefault(lop, []).append((ten, diem))\n"
+            "    ket_qua = {}\n"
+            "    for lop in sorted(nhom_lop):\n"
+            "        ds = sorted(nhom_lop[lop], key=lambda x: (-x[1], x[0]))\n"
+            "        diem_cao_nhat = ds[0][1]\n"
+            "        phan_loai = {\"Giỏi\": 0, \"Khá\": 0, \"Trung bình\": 0, \"Yếu\": 0}\n"
+            "        for _, diem in ds:\n"
+            "            if diem >= 8:\n"
+            "                phan_loai[\"Giỏi\"] += 1\n"
+            "            elif diem >= 6.5:\n"
+            "                phan_loai[\"Khá\"] += 1\n"
+            "            elif diem >= 5:\n"
+            "                phan_loai[\"Trung bình\"] += 1\n"
+            "            else:\n"
+            "                phan_loai[\"Yếu\"] += 1\n"
+            "        ket_qua[lop] = {\n"
+            "            \"dssv\": [ten for ten, _ in ds],\n"
+            "            \"diem_trung_binh\": round(sum(d for _, d in ds) / len(ds), 2),\n"
+            "            \"thu_khoa\": sorted(ten for ten, d in ds if d == diem_cao_nhat),\n"
+            "            \"phan_loai\": phan_loai,\n"
+            "        }\n"
+            "    lop_dan_dau, diem_max = None, -1\n"
+            "    for lop, tt in ket_qua.items():\n"
+            "        if tt[\"diem_trung_binh\"] > diem_max:\n"
+            "            lop_dan_dau, diem_max = lop, tt[\"diem_trung_binh\"]\n"
+            "    return ket_qua, lop_dan_dau\n"
+        ),
+        "public_tests": [
+            {
+                "args": [[{"ten": "An", "lop": "K65", "diem": 8.5}, {"ten": "Bình", "lop": "K65", "diem": 9.5}]],
+                "expected": [{"K65": {"dssv": ["Bình", "An"], "diem_trung_binh": 9.0, "thu_khoa": ["Bình"], "phan_loai": {"Giỏi": 2, "Khá": 0, "Trung bình": 0, "Yếu": 0}}}, "K65"],
+                "note": "Một lớp cơ bản",
+            },
+            {
+                "args": [[{"ten": "Lan", "lop": "K67", "diem": 9.5}, {"ten": "Hùng", "lop": "K67", "diem": 9.5}, {"ten": "Mai", "lop": "K67", "diem": 8.0}]],
+                "expected": [{"K67": {"dssv": ["Hùng", "Lan", "Mai"], "diem_trung_binh": 9.0, "thu_khoa": ["Hùng", "Lan"], "phan_loai": {"Giỏi": 3, "Khá": 0, "Trung bình": 0, "Yếu": 0}}}, "K67"],
+                "note": "Đồng thủ khoa",
+            },
+            {
+                "args": [[]],
+                "expected": [{}, None],
+                "note": "Danh sách rỗng",
+            },
+        ],
+        "hidden_tests": [
+            {
+                "args": [[{"ten": "Cường", "lop": "K66", "diem": 4.5}, {"ten": "Dũng", "lop": "K65", "diem": 7.0}, {"ten": "Em", "lop": "K66", "diem": 6.5}, {"ten": "Giang", "lop": "K65", "diem": 5.0}, {"ten": "Hà", "lop": "K66", "diem": 8.0}]],
+                "expected": [{"K65": {"dssv": ["Dũng", "Giang"], "diem_trung_binh": 6.0, "thu_khoa": ["Dũng"], "phan_loai": {"Giỏi": 0, "Khá": 1, "Trung bình": 1, "Yếu": 0}}, "K66": {"dssv": ["Hà", "Em", "Cường"], "diem_trung_binh": 6.33, "thu_khoa": ["Hà"], "phan_loai": {"Giỏi": 1, "Khá": 1, "Trung bình": 0, "Yếu": 1}}}, "K66"],
+            },
+            {
+                "args": [[{"ten": "An", "lop": "K65", "diem": 7.5}, {"ten": "Bình", "lop": "K65", "diem": 9.0}, {"ten": "An", "lop": "K65", "diem": 6.0}, {"ten": "An", "lop": "K66", "diem": 5.0}]],
+                "expected": [{"K65": {"dssv": ["Bình", "An"], "diem_trung_binh": 8.25, "thu_khoa": ["Bình"], "phan_loai": {"Giỏi": 1, "Khá": 1, "Trung bình": 0, "Yếu": 0}}, "K66": {"dssv": ["An"], "diem_trung_binh": 5.0, "thu_khoa": ["An"], "phan_loai": {"Giỏi": 0, "Khá": 0, "Trung bình": 1, "Yếu": 0}}}, "K65"],
+            },
+            {
+                "args": [[{"ten": "Khoa", "lop": "K68", "diem": 8.0}, {"ten": "Linh", "lop": "K66", "diem": 7.0}, {"ten": "Minh", "lop": "K66", "diem": 9.0}, {"ten": "Nam", "lop": "K68", "diem": 8.0}]],
+                "expected": [{"K66": {"dssv": ["Minh", "Linh"], "diem_trung_binh": 8.0, "thu_khoa": ["Minh"], "phan_loai": {"Giỏi": 1, "Khá": 1, "Trung bình": 0, "Yếu": 0}}, "K68": {"dssv": ["Khoa", "Nam"], "diem_trung_binh": 8.0, "thu_khoa": ["Khoa", "Nam"], "phan_loai": {"Giỏi": 2, "Khá": 0, "Trung bình": 0, "Yếu": 0}}}, "K66"],
+            },
+        ],
+        "reference_solution": (
+            "def thong_ke_sinh_vien(danh_sach_sv):\n"
+            "    diem_tot_nhat = {}\n"
+            "    for sv in danh_sach_sv:\n"
+            "        khoa = (sv[\"lop\"], sv[\"ten\"])\n"
+            "        if khoa not in diem_tot_nhat or sv[\"diem\"] > diem_tot_nhat[khoa]:\n"
+            "            diem_tot_nhat[khoa] = sv[\"diem\"]\n"
+            "    nhom_lop = {}\n"
+            "    for (lop, ten), diem in diem_tot_nhat.items():\n"
+            "        nhom_lop.setdefault(lop, []).append((ten, diem))\n"
+            "    ket_qua = {}\n"
+            "    for lop in sorted(nhom_lop):\n"
+            "        ds = sorted(nhom_lop[lop], key=lambda x: (-x[1], x[0]))\n"
+            "        diem_cao_nhat = ds[0][1]\n"
+            "        phan_loai = {\"Giỏi\": 0, \"Khá\": 0, \"Trung bình\": 0, \"Yếu\": 0}\n"
+            "        for _, diem in ds:\n"
+            "            if diem >= 8:\n"
+            "                phan_loai[\"Giỏi\"] += 1\n"
+            "            elif diem >= 6.5:\n"
+            "                phan_loai[\"Khá\"] += 1\n"
+            "            elif diem >= 5:\n"
+            "                phan_loai[\"Trung bình\"] += 1\n"
+            "            else:\n"
+            "                phan_loai[\"Yếu\"] += 1\n"
+            "        ket_qua[lop] = {\n"
+            "            \"dssv\": [ten for ten, _ in ds],\n"
+            "            \"diem_trung_binh\": round(sum(d for _, d in ds) / len(ds), 2),\n"
+            "            \"thu_khoa\": sorted(ten for ten, d in ds if d == diem_cao_nhat),\n"
+            "            \"phan_loai\": phan_loai,\n"
+            "        }\n"
+            "    lop_dan_dau, diem_max = None, -1\n"
+            "    for lop, tt in ket_qua.items():\n"
+            "        if tt[\"diem_trung_binh\"] > diem_max:\n"
+            "            lop_dan_dau, diem_max = lop, tt[\"diem_trung_binh\"]\n"
+            "    return ket_qua, lop_dan_dau\n"
+        ),
+        "common_errors": [
+            {
+                "pattern": "overwrite_duplicate_student",
+                "level_1": "Khi một sinh viên xuất hiện nhiều lần cùng lớp, điểm mới đang ghi đè bất kể cao hơn hay thấp hơn.",
+                "level_2": "Cần kiểm tra `if khoa not in diem_tot_nhat or sv[\"diem\"] > diem_tot_nhat[khoa]:` trước khi gán.",
+                "level_3": "Chỉ cập nhật `diem_tot_nhat[khoa]` nếu sinh viên chưa có hoặc có điểm cao hơn.",
+                "level_4": "Chỉ cập nhật điểm cho cặp tên và lớp khi chưa có bản ghi hoặc điểm mới lớn hơn điểm đã lưu.",}
+        ],
+    },
+    # --- Chủ đề 6: Mô-đun và Tệp tin ---
+    {
+        "slug": "file-thong-ke-tep",
+        "topic": "Mô-đun và Tệp tin",
+        "title": "Đọc tệp văn bản và thống kê số dòng, số từ",
+        "difficulty": "Dễ",
+        "description": (
+            "Viết hàm `thong_ke_tep(duong_dan_tep)` đọc tệp văn bản an toàn, trả về `(so_dong, so_tu)`. "
+            "Xử lý ngoại lệ `FileNotFoundError` trả về `(0, 0)`."
+        ),
+        "function_name": "thong_ke_tep",
+        "starter_code": (
+            "def thong_ke_tep(duong_dan_tep):\n"
+            "    with open(duong_dan_tep, 'r', encoding='utf-8') as f:\n"
+            "        noi_dung = f.readlines()\n"
+            "        so_dong = len(noi_dung)\n"
+            "        so_tu = sum(len(line.split()) for line in noi_dung)\n"
+            "        return so_dong, so_tu\n"
+        ),
+        "public_tests": [
+            {"args": ["sample.txt"], "files": {"sample.txt": "Xin chao cac ban\nHoc Python vui\n"}, "expected": [2, 7], "note": "Tệp mẫu 2 dòng 7 từ"},
+            {"args": ["tep_khong_ton_tai.txt"], "expected": [0, 0], "note": "Tệp không tồn tại"},
+            {"args": ["rong.txt"], "files": {"rong.txt": ""}, "expected": [0, 0], "note": "Tệp rỗng"},
+        ],
+        "hidden_tests": [
+            {"args": ["mot_dong.txt"], "files": {"mot_dong.txt": "Xin chao ca lop"}, "expected": [1, 4]},
+            {"args": ["nhieu_dong.txt"], "files": {"nhieu_dong.txt": "Dong 1 co ba tu\n\n   Dong   3   co   khoang   trang   \nDong 4\n"}, "expected": [4, 12]},
+            {"args": ["Sample.TXT.bak"], "expected": [0, 0]},
+        ],
+        "reference_solution": (
+            "def thong_ke_tep(duong_dan_tep):\n"
+            "    try:\n"
+            "        with open(duong_dan_tep, 'r', encoding='utf-8') as f:\n"
+            "            noi_dung = f.readlines()\n"
+            "            so_dong = len(noi_dung)\n"
+            "            so_tu = sum(len(line.split()) for line in noi_dung)\n"
+            "            return so_dong, so_tu\n"
+            "    except FileNotFoundError:\n"
+            "        return 0, 0\n"
+        ),
+        "common_errors": [
+            {
+                "pattern": "unhandled_file_not_found",
+                "level_1": "Khi truyền tên tệp không tồn tại, chương trình bị dừng do lỗi `FileNotFoundError`.",
+                "level_2": "Cần bọc khối mở tệp trong cấu trúc `try ... except FileNotFoundError:`.",
+                "level_3": "Trong khối `except FileNotFoundError:`, trả về `0, 0`.",
+                "level_4": "Thêm `try:` trước `with open(...)` và `except FileNotFoundError: return 0, 0` ở cuối.",
+            }
+        ],
+    },
+    {
+        "slug": "file-quan-ly-san-pham-csv",
+        "topic": "Mô-đun và Tệp tin",
+        "title": "Quản lý dữ liệu sản phẩm qua tệp CSV",
+        "difficulty": "Trung bình",
+        "description": (
+            "Viết hai hàm `ghi_danh_sach_san_pham(duong_dan, ds_san_pham)` và "
+            "`loc_san_pham_gia_cao(duong_dan, gia_toi_thieu)` để ghi danh sách sản phẩm vào tệp CSV "
+            "và đọc lọc ra tên các sản phẩm có giá lớn hơn hoặc bằng `gia_toi_thieu`."
+        ),
+        "function_name": "loc_san_pham_gia_cao",
+        "starter_code": (
+            "import csv\n"
+            "def ghi_danh_sach_san_pham(duong_dan, ds_san_pham):\n"
+            "    with open(duong_dan, 'w', newline='', encoding='utf-8') as f:\n"
+            "        writer = csv.writer(f)\n"
+            "        writer.writerow([\"ma_sp\", \"ten_sp\", \"gia\"])\n"
+            "        for sp in ds_san_pham:\n"
+            "            writer.writerow(sp)\n"
+            "def loc_san_pham_gia_cao(duong_dan, gia_toi_thieu):\n"
+            "    ket_qua = []\n"
+            "    with open(duong_dan, 'r', encoding='utf-8') as f:\n"
+            "        reader = csv.DictReader(f)\n"
+            "        for row in reader:\n"
+            "            if row[\"gia\"] >= gia_toi_thieu:\n"
+            "                ket_qua.append(row[\"ten_sp\"])\n"
+            "    return ket_qua\n"
+        ),
+        "public_tests": [
+            {"args": ["products.csv", 500000], "files": {"products.csv": "ma_sp,ten_sp,gia\nSP01,Laptop,15000000\n"}, "expected": ["Laptop"], "note": "Lọc giá >= 500000"},
+            {"args": ["products.csv", 20000000], "files": {"products.csv": "ma_sp,ten_sp,gia\nSP01,Laptop,15000000\nSP02,Chuot,250000\n"}, "expected": [], "note": "Không có sản phẩm đạt ngưỡng"},
+            {"args": ["products.csv", 0], "files": {"products.csv": "ma_sp,ten_sp,gia\n"}, "expected": [], "note": "Tệp CSV chỉ có dòng tiêu đề"},
+        ],
+        "hidden_tests": [
+            {"args": ["products.csv", 500000], "files": {"products.csv": "ma_sp,ten_sp,gia\nSP01,Laptop,15000000\nSP02,Chuot,250000\nSP03,Ban phim,500000\n"}, "expected": ["Laptop", "Ban phim"]},
+            {"args": ["products.csv", 100000], "files": {"products.csv": "ma_sp,ten_sp,gia\nA,Tai nghe,199000.5\nB,Cap,99000\n"}, "expected": ["Tai nghe"]},
+            {"args": ["products.csv", 0], "files": {"products.csv": "ma_sp,ten_sp,gia\nSP01,Laptop,15000000\nSP02,Chuot,250000\nSP03,Ban phim,500000\n"}, "expected": ["Laptop", "Chuot", "Ban phim"]},
+        ],
+        "reference_solution": (
+            "import csv\n"
+            "def ghi_danh_sach_san_pham(duong_dan, ds_san_pham):\n"
+            "    with open(duong_dan, 'w', newline='', encoding='utf-8') as f:\n"
+            "        writer = csv.writer(f)\n"
+            "        writer.writerow([\"ma_sp\", \"ten_sp\", \"gia\"])\n"
+            "        for sp in ds_san_pham:\n"
+            "            writer.writerow(sp)\n"
+            "def loc_san_pham_gia_cao(duong_dan, gia_toi_thieu):\n"
+            "    ket_qua = []\n"
+            "    with open(duong_dan, 'r', encoding='utf-8') as f:\n"
+            "        reader = csv.DictReader(f)\n"
+            "        for row in reader:\n"
+            "            if float(row[\"gia\"]) >= gia_toi_thieu:\n"
+            "                ket_qua.append(row[\"ten_sp\"])\n"
+            "    return ket_qua\n"
+        ),
+        "common_errors": [
+            {
+                "pattern": "missing_float_cast_csv",
+                "level_1": "So sánh `row[\"gia\"] >= gia_toi_thieu` gây lỗi `TypeError` vì `csv.DictReader` đọc mọi giá trị là chuỗi.",
+                "level_2": "Cần ép kiểu `row[\"gia\"]` sang số thực trước khi so sánh.",
+                "level_3": "Dùng `float(row[\"gia\"])` để hỗ trợ cả giá nguyên và giá thập phân.",
+                "level_4": "Đổi `if row[\"gia\"] >= gia_toi_thieu:` thành `if float(row[\"gia\"]) >= gia_toi_thieu:`.",
+            }
+        ],
+    },
+    {
+        "slug": "file-sim-giao-dich-json",
+        "topic": "Mô-đun và Tệp tin",
+        "title": "Giả lập giao dịch từ tệp cấu hình JSON với seed, hạn mức và xử lý lỗi",
+        "difficulty": "Khó",
+        "description": (
+            "Viết hàm `sim_giao_dich(tep_config_json, tep_nhat_ky_log)` đọc tệp cấu hình JSON gồm các khóa: `so_luong_giao_dich` (N), `ti_le_thanh_cong` (p), `gia_tri_trung_binh` (mu), `han_muc` và `seed`. "
+            "Gọi `random.seed(seed)` để kết quả giả lập luôn lặp lại được. Với mỗi giao dịch `i = 1..N`, lần lượt: gọi `random.random()` để xác định giao dịch có thành công hay không (thành công nếu giá trị `< p`), "
+            "sau đó tính giá trị giao dịch = `math.ceil(random.uniform(0.8, 1.2) * mu)`. Phải gọi `random.random()` rồi mới gọi `random.uniform()` trong mỗi vòng lặp. "
+            "Ghi log: nếu giá trị giao dịch lớn hơn `han_muc` thì ghi dòng `[REJECTED]` (không tính là thành công, không cộng tiền); ngược lại ghi `[SUCCESS]` (cộng vào tổng tiền) hoặc `[FAILED]` theo kết quả đã xác định ở trên. "
+            "Cuối tệp log ghi thêm dòng `TONG KET: x/N thanh cong, y bi tu choi`. "
+            "Trả về bộ `(ti_le_thanh_cong làm tròn 2 chữ số, tong_tien_giao_dich_thanh_cong, so_giao_dich_bi_tu_choi)`. "
+            "Trả về `None` nếu tệp cấu hình không tồn tại, không phải JSON hợp lệ, thiếu khóa, `N <= 0` hoặc `p` nằm ngoài `[0, 1]`."
+        ),
+        "function_name": "sim_giao_dich",
+        "starter_code": (
+            "import json\n"
+            "import random\n"
+            "import math\n"
+            "def sim_giao_dich(tep_config_json, tep_nhat_ky_log):\n"
+            "    try:\n"
+            "        with open(tep_config_json, 'r', encoding='utf-8') as f:\n"
+            "            config = json.load(f)\n"
+            "        N = config[\"so_luong_giao_dich\"]\n"
+            "        p = config[\"ti_le_thanh_cong\"]\n"
+            "        mu = config[\"gia_tri_trung_binh\"]\n"
+            "        han_muc = config[\"han_muc\"]\n"
+            "        random.seed(config[\"seed\"])\n"
+            "    except (FileNotFoundError, json.JSONDecodeError, KeyError):\n"
+            "        return None\n"
+            "    if N <= 0 or not 0 <= p <= 1:\n"
+            "        return None\n"
+            "    thanh_cong_cnt = 0\n"
+            "    bi_tu_choi = 0\n"
+            "    tong_tien = 0\n"
+            "    with open(tep_nhat_ky_log, 'w', encoding='utf-8') as log_f:\n"
+            "        for i in range(1, N + 1):\n"
+            "            gia_tri = math.ceil(random.uniform(0.8, 1.2) * mu)\n"
+            "            is_success = random.random() < p\n"
+            "            if gia_tri > han_muc:\n"
+            "                bi_tu_choi += 1\n"
+            "                log_f.write(f\"[REJECTED] Giao dich {i}: {gia_tri} VND vuot han muc\\n\")\n"
+            "            elif is_success:\n"
+            "                thanh_cong_cnt += 1\n"
+            "                tong_tien += gia_tri\n"
+            "                log_f.write(f\"[SUCCESS] Giao dich {i}: {gia_tri} VND\\n\")\n"
+            "            else:\n"
+            "                log_f.write(f\"[FAILED] Giao dich {i}: 0 VND\\n\")\n"
+            "        log_f.write(f\"TONG KET: {thanh_cong_cnt}/{N} thanh cong, {bi_tu_choi} bi tu choi\\n\")\n"
+            "    return round(thanh_cong_cnt / N, 2), tong_tien, bi_tu_choi\n"
+        ),
+        "public_tests": [
+            {"args": ["config.json", "log.txt"], "files": {"config.json": "{\"so_luong_giao_dich\": 10, \"ti_le_thanh_cong\": 0.8, \"gia_tri_trung_binh\": 100000, \"han_muc\": 105000, \"seed\": 42}"}, "expected": [0.7, 644660, 1], "note": "seed=42, N=10"},
+            {"args": ["config.json", "log.txt"], "files": {"config.json": "{\"so_luong_giao_dich\": 100, \"ti_le_thanh_cong\": 0.75, \"gia_tri_trung_binh\": 200000, \"han_muc\": 230000, \"seed\": 2024}"}, "expected": [0.67, 13080561, 14], "note": "seed=2024, N=100 (log có 101 dòng)"},
+            {"args": ["config.json", "log.txt"], "files": {"config.json": "{\"so_luong_giao_dich\": 5, \"ti_le_thanh_cong\": 1.0, \"gia_tri_trung_binh\": 50000, \"han_muc\": 1000000, \"seed\": 1}"}, "expected": [1.0, 247383, 0], "note": "p=1.0"},
+        ],
+        "hidden_tests": [
+            {"args": ["config.json", "log.txt"], "files": {"config.json": "{\"so_luong_giao_dich\": 8, \"ti_le_thanh_cong\": 0.0, \"gia_tri_trung_binh\": 70000, \"han_muc\": 1000000, \"seed\": 7}"}, "expected": [0.0, 0, 0]},
+            {"args": ["config.json", "log.txt"], "files": {"config.json": "{\"so_luong_giao_dich\": 10, \"ti_le_thanh_cong\": 0.9, \"gia_tri_trung_binh\": 100000, \"seed\": 5}"}, "expected": None, "note": "Thiếu khóa han_muc"},
+            {"args": ["khong_co.json", "log.txt"], "expected": None, "note": "Tệp cấu hình không tồn tại"},
+        ],
+        "reference_solution": (
+            "import json\n"
+            "import random\n"
+            "import math\n"
+            "def sim_giao_dich(tep_config_json, tep_nhat_ky_log):\n"
+            "    try:\n"
+            "        with open(tep_config_json, 'r', encoding='utf-8') as f:\n"
+            "            config = json.load(f)\n"
+            "        N = config[\"so_luong_giao_dich\"]\n"
+            "        p = config[\"ti_le_thanh_cong\"]\n"
+            "        mu = config[\"gia_tri_trung_binh\"]\n"
+            "        han_muc = config[\"han_muc\"]\n"
+            "        random.seed(config[\"seed\"])\n"
+            "    except (FileNotFoundError, json.JSONDecodeError, KeyError):\n"
+            "        return None\n"
+            "    if N <= 0 or not 0 <= p <= 1:\n"
+            "        return None\n"
+            "    thanh_cong_cnt = 0\n"
+            "    bi_tu_choi = 0\n"
+            "    tong_tien = 0\n"
+            "    with open(tep_nhat_ky_log, 'w', encoding='utf-8') as log_f:\n"
+            "        for i in range(1, N + 1):\n"
+            "            is_success = random.random() < p\n"
+            "            gia_tri = math.ceil(random.uniform(0.8, 1.2) * mu)\n"
+            "            if gia_tri > han_muc:\n"
+            "                bi_tu_choi += 1\n"
+            "                log_f.write(f\"[REJECTED] Giao dich {i}: {gia_tri} VND vuot han muc\\n\")\n"
+            "            elif is_success:\n"
+            "                thanh_cong_cnt += 1\n"
+            "                tong_tien += gia_tri\n"
+            "                log_f.write(f\"[SUCCESS] Giao dich {i}: {gia_tri} VND\\n\")\n"
+            "            else:\n"
+            "                log_f.write(f\"[FAILED] Giao dich {i}: 0 VND\\n\")\n"
+            "        log_f.write(f\"TONG KET: {thanh_cong_cnt}/{N} thanh cong, {bi_tu_choi} bi tu choi\\n\")\n"
+            "    return round(thanh_cong_cnt / N, 2), tong_tien, bi_tu_choi\n"
+        ),
+        "common_errors": [
+            {
+                "pattern": "wrong_random_call_order",
+                "level_1": "Dù đã đặt đúng `random.seed(seed)`, kết quả vẫn không khớp với test mẫu.",
+                "level_2": "Thứ tự gọi các hàm sinh số ngẫu nhiên sẽ ảnh hưởng trực tiếp đến chuỗi số sinh ra.",
+                "level_3": "Phải gọi `random.random()` trước rồi mới gọi `random.uniform(0.8, 1.2)`.",
+                "level_4": "Đảo dòng `is_success = random.random() < p` lên trước dòng `gia_tri = math.ceil(random.uniform(0.8, 1.2) * mu)`.",
             }
         ],
     },
 ]
+def _build_comprehension_checks(problems: list[dict]) -> dict[str, dict]:
+    distractors = [
+        "Bỏ qua toàn bộ điều kiện biên và luôn trả về None.",
+        "Chỉ in ra màn hình mà không trả về giá trị từ hàm.",
+    ]
+    checks: dict[str, dict] = {}
+    for i, p in enumerate(problems):
+        correct_idx = i % 3
+        options = list(distractors)
+        options.insert(correct_idx, p["description"])
+        checks[p["slug"]] = {
+            "question": f"Yêu cầu cốt lõi của bài '{p['title']}' là gì?",
+            "options": options,
+            "correct_index": correct_idx,
+            "explanation": (
+                f"Hàm `{p['function_name']}` cần thực hiện đúng mô tả: {p['description']}"
+            ),
+        }
+    return checks
 
-COMPREHENSION_CHECKS: dict[str, dict] = {
-    "var-celsius-to-f": {
-        "question": "Tại sao `c * 9 / (5 + 32)` cho kết quả sai so với `c * 9 / 5 + 32`?",
-        "options": [
-            "Dấu ngoặc ép cộng 5 + 32 trước rồi mới chia",
-            "Python không hỗ trợ phép chia số thực",
-            "Hàm round() chỉ nhận số nguyên",
-        ],
-        "correct_index": 0,
-        "explanation": "Dấu ngoặc `()` có độ ưu tiên cao nhất nên `5 + 32` bị cộng thành `37` trước khi chia.",
-    },
-    "var-rectangle-area": {
-        "question": "Với `width = 3, height = 4`, vì sao `width + height * 2` không ra chu vi đúng?",
-        "options": [
-            "Biến `width` bị ghi đè thành 0",
-            "Phép nhân `*` chạy trước `+`, chỉ nhân đôi `height`",
-            "Tuple không lưu được 2 số nguyên",
-        ],
-        "correct_index": 1,
-        "explanation": "Cần `(width + height) * 2` để cộng hai cạnh trước khi nhân đôi.",
-    },
-    "var-swap-digits": {
-        "question": "Để lấy chữ số hàng đơn vị của số nguyên dương `n = 405`, biểu thức nào đúng?",
-        "options": ["n // 10", "n // 100", "n % 10"],
-        "correct_index": 2,
-        "explanation": "`405 % 10` trả về phần dư `5`, chính là chữ số hàng đơn vị.",
-    },
-    "branch-leap-year": {
-        "question": "Vì sao phải kiểm tra `year % 400 == 0` và `year % 100 == 0` trước `year % 4 == 0`?",
-        "options": [
-            "Vì toán tử `% 4` chạy chậm hơn `% 400`",
-            "Vì mọi năm chia hết cho 100 hay 400 đều chia hết cho 4, nếu xét `% 4` trước sẽ bị nuốt nhánh",
-            "Vì Python cấm dùng `elif` với số lớn",
-        ],
-        "correct_index": 1,
-        "explanation": "Năm `1900` chia hết cho 4 nhưng lại chia hết cho 100 (không chia hết 400) nên không nhuận.",
-    },
-    "branch-grade-letter": {
-        "question": "Nếu đặt `if score >= 4.0: return 'D'` lên đầu chuỗi `if/elif`, đầu vào `score = 9.0` trả về gì?",
-        "options": ["'A' vì 9.0 >= 8.5", "'F'", "'D' vì 9.0 >= 4.0 đúng ngay nhánh đầu"],
-        "correct_index": 2,
-        "explanation": "Chuỗi `if/elif` dừng ngay ở điều kiện ĐẦU TIÊN đúng, nên phải xếp ngưỡng cao xuống thấp.",
-    },
-    "branch-triangle-valid": {
-        "question": "Vì sao không thể dùng `or` giữa 3 bất đẳng thức tam giác?",
-        "options": [
-            "`or` chỉ cần 1 bất đẳng thức đúng là trả về True, trong khi tam giác cần cả 3 đều đúng",
-            "`or` chỉ dùng được cho kiểu chuỗi",
-            "Python không hỗ trợ 3 biểu thức `and` liền nhau",
-        ],
-        "correct_index": 0,
-        "explanation": "Với `(1, 2, 3)`, `1 + 3 > 2` đúng nhưng `1 + 2 > 3` sai — phải dùng `and`.",
-    },
-    "loop-sum-even": {
-        "question": "Nếu đổi `range(1, n + 1)` về lại `range(1, n)` với `n = 6`, kết quả bị thiếu giá trị nào?",
-        "options": ["Thiếu số 6 (lệch 6 đơn vị)", "Thiếu số 2 (lệch 2 đơn vị)", "Không lệch"],
-        "correct_index": 0,
-        "explanation": "`range(1, 6)` chỉ duyệt từ 1 đến 5 nên bỏ sót số chẵn `6`.",
-    },
-    "loop-factorial": {
-        "question": "Vì sao biến tích lũy `result` của phép tính giai thừa phải khởi tạo bằng `1` thay vì `0`?",
-        "options": [
-            "0! bằng 0",
-            "Mọi số nhân với 0 đều bằng 0, còn 1 là phần tử đơn vị của phép nhân",
-            "Python không cho nhân với biến bằng 0",
-        ],
-        "correct_index": 1,
-        "explanation": "Khởi tạo `result = 1` giúp giữ nguyên tích sau từng bước nhân và đúng luôn cho `0! = 1`.",
-    },
-    "loop-is-prime": {
-        "question": "Đặt `else: return True` bên trong vòng `for` của `is_prime(9)` gây lỗi gì?",
-        "options": [
-            "Gây vòng lặp vô tận",
-            "Luôn trả về False với mọi số",
-            "Thoát sớm trả về True ngay khi 9 không chia hết cho 2, bỏ qua kiểm tra 3",
-        ],
-        "correct_index": 2,
-        "explanation": "Chỉ kết luận là số nguyên tố SAU KHI kiểm tra hết toàn bộ ước có thể.",
-    },
-    "string-count-vowels": {
-        "question": "Vì sao cần gọi `.lower()` khi đếm nguyên âm trong chuỗi `'AEIOU'`?",
-        "options": [
-            "`.lower()` tự động xóa khoảng trắng",
-            "Python phân biệt chữ hoa và thường (`'A' not in 'aeiou'`)",
-            "Chuỗi chữ hoa không dùng được vòng `for`",
-        ],
-        "correct_index": 1,
-        "explanation": "`'A'` khác `'a'` trong Python nên cần chuẩn hóa về chữ thường trước khi đối chiếu.",
-    },
-    "string-palindrome": {
-        "question": "Với chuỗi `'Race car'`, hai bước tiền xử lý nào giúp `cleaned == cleaned[::-1]` trả về True?",
-        "options": [
-            "Xóa khoảng trắng và đưa về chữ thường",
-            "Chỉ cần cắt bỏ chữ cái đầu tiên",
-            "Đổi chuỗi thành danh sách số",
-        ],
-        "correct_index": 0,
-        "explanation": "`'Race car'` sau khi bỏ khoảng trắng và `.lower()` trở thành `'racecar'`.",
-    },
-    "string-word-count": {
-        "question": "Khác biệt chính giữa `sentence.split(' ')` và `sentence.split()` khi có nhiều dấu cách liên tiếp là gì?",
-        "options": [
-            "`split(' ')` nhanh hơn và luôn đúng",
-            "Cả hai cho kết quả giống hệt nhau",
-            "`split()` tự gom nhiều khoảng trắng và bỏ khoảng trắng đầu/cuối, còn `split(' ')` tạo ra chuỗi rỗng `''`",
-        ],
-        "correct_index": 2,
-        "explanation": "`.split()` không đối số tách theo cụm whitespace bất kỳ.",
-    },
-    "list-filter-positive": {
-        "question": "Chuyện gì xảy ra khi gọi `nums.remove(x)` ngay trong vòng `for x in nums:` trên `[-1, -2, 3]`?",
-        "options": [
-            "Python báo lỗi SyntaxError",
-            "Khi xóa `-1`, phần tử `-2` dồn lên chỉ số 0 nên vòng lặp nhảy cóc sang `3`, bỏ sót `-2`",
-            "Danh sách tự động sắp xếp tăng dần",
-        ],
-        "correct_index": 1,
-        "explanation": "Không nên vừa duyệt vừa xóa trực tiếp trên cùng một list; hãy tạo list kết quả mới.",
-    },
-    "list-second-largest": {
-        "question": "Với đầu vào `[5, 5, 3]`, vì sao dùng `set(nums)` trước khi `sorted(...)` giải quyết được bài toán?",
-        "options": [
-            "`set` tự động nhân đôi số phần tử",
-            "`sorted()` không sắp xếp được list có số trùng",
-            "`set` loại bỏ giá trị 5 bị lặp để `[-2]` lấy đúng số lớn nhì phân biệt là 3",
-        ],
-        "correct_index": 2,
-        "explanation": "`sorted(set([5, 5, 3]))` cho `[3, 5]`, phần tử `[-2]` là `3`.",
-    },
-    "list-remove-duplicates": {
-        "question": "Vì sao `list(set(items))` không đạt yêu cầu của bài `unique_preserve_order`?",
-        "options": [
-            "`set` không xóa được phần tử trùng",
-            "`set` không giữ thứ tự xuất hiện ban đầu của phần tử",
-            "`list(set(...))` luôn trả về rỗng",
-        ],
-        "correct_index": 1,
-        "explanation": "Cần duyệt tuần tự kết hợp `seen = set()` và `result = []` để giữ thứ tự đầu tiên.",
-    },
-    "func-gcd": {
-        "question": "Khi viết tuần tự `a = b` rồi `b = a % b`, lỗi logic nằm ở đâu?",
-        "options": [
-            "Toán tử `%` không chạy trong vòng `while`",
-            "Vòng `while` chạy ngược dấu",
-            "Giá trị cũ của `a` bị ghi đè thành `b` trước khi tính `a % b` nên `b` lập tức thành 0",
-        ],
-        "correct_index": 2,
-        "explanation": "Tuple unpacking `a, b = b, a % b` tính cả vế phải trước rồi mới gán đồng thời.",
-    },
-    "func-fibonacci-nth": {
-        "question": "Với `n = 6`, vì sao `for _ in range(2, n):` chỉ tính tới `F(5) = 5` thay vì `F(6) = 8`?",
-        "options": [
-            "Giá trị khởi tạo `a, b = 0, 1` bị ngược",
-            "`range(2, 6)` chỉ chạy 4 lần (2, 3, 4, 5), thiếu bước thứ 6",
-            "Hàm thiếu `return b`",
-        ],
-        "correct_index": 1,
-        "explanation": "Cần `range(2, n + 1)` để lặp đủ tới chỉ số `n`.",
-    },
-    "func-merge-sorted": {
-        "question": "Sau khi vòng `while i < len(a) and j < len(b):` dừng, vì sao phải nối thêm `a[i:]` và `b[j:]`?",
-        "options": [
-            "Vòng `while` dừng ngay khi 1 trong 2 danh sách cạn, danh sách còn lại vẫn còn phần tử lớn hơn chưa được đưa vào `res`",
-            "Để đảo ngược danh sách kết quả",
-            "Để xóa các phần tử trùng nhau",
-        ],
-        "correct_index": 0,
-        "explanation": "Một danh sách có thể dài hơn danh sách kia, nên phần đuôi còn lại đã sắp xếp sẵn cần được nối vào `res`.",
-    },
-}
 
+COMPREHENSION_CHECKS: dict[str, dict] = _build_comprehension_checks(SEED_PROBLEMS)
