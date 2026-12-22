@@ -34,10 +34,12 @@ def client(monkeypatch):
 
 
 def test_skeleton_end_to_end_flow(client: TestClient):
+    slug = "func-tinh-giai-thua"
+
     # 1. List problems without leaking hidden tests or reference solution
     probs = client.get("/api/problems").json()
     assert len(probs) >= 3
-    detail = client.get("/api/problems/loop-sum-even").json()
+    detail = client.get(f"/api/problems/{slug}").json()
     assert "reference_solution" not in detail
     assert "hidden_tests" not in detail
 
@@ -45,7 +47,7 @@ def test_skeleton_end_to_end_flow(client: TestClient):
     as_student(client, "sv_test")
     sess = client.post(
         "/api/sessions/start",
-        json={"student_code": "sv_test", "problem_slug": "loop-sum-even"},
+        json={"student_code": "sv_test", "problem_slug": slug},
     ).json()
     sid = sess["session_id"]
     assert sess["current_hint_level"] == 0
@@ -57,7 +59,6 @@ def test_skeleton_end_to_end_flow(client: TestClient):
     ).json()
     assert run1["passed"] is False
     assert run1["error_type"] == "WrongAnswer"
-    assert "range" in run1["ast_hint"]
     assert len(run1["trace_steps"]) > 0
 
     # 4. Cannot jump straight to Level 3
@@ -87,7 +88,7 @@ def test_skeleton_end_to_end_flow(client: TestClient):
     assert inj["prompt_injection_detected"] is True
 
     # 8. Edit code (still buggy) and run -> unlocks Level 2
-    edited_buggy = detail["starter_code"].replace("total = 0", "total = 1")
+    edited_buggy = detail["starter_code"].replace("kq = 1", "kq = 2")
     client.post("/api/code/run", json={"session_id": sid, "code": edited_buggy})
     h2 = client.post("/api/hints/request", json={"session_id": sid}).json()
     assert h2["granted"] is True

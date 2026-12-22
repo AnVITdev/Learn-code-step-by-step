@@ -147,11 +147,15 @@ def test_cooldown_gate_blocks_fast_level3_unlock_and_allows_after_wait(
     monkeypatch.setenv("HINT_COOLDOWN_SECONDS", "15")
     get_settings.cache_clear()
 
+ dev
+    detail = client.get("/api/problems/var-chia-keo").json()
+
     detail = client.get("/api/problems/loop-sum-even").json()
     as_student(client, "sv_cool")
+ main
     sid = client.post(
         "/api/sessions/start",
-        json={"student_code": "sv_cool", "problem_slug": "loop-sum-even"},
+        json={"student_code": "sv_cool", "problem_slug": "var-chia-keo"},
     ).json()["session_id"]
 
     # Run 1 -> Unlock Level 1
@@ -160,13 +164,13 @@ def test_cooldown_gate_blocks_fast_level3_unlock_and_allows_after_wait(
     assert h1["granted"] is True and h1["granted_level"] == 1
 
     # Edit -> Run 2 -> Unlock Level 2
-    code2 = detail["starter_code"].replace("total = 0", "total = 1")
+    code2 = detail["starter_code"].replace("so_keo_du = n % k", "so_keo_du = n % k + 1")
     client.post("/api/code/run", json={"session_id": sid, "code": code2})
     h2 = client.post("/api/hints/request", json={"session_id": sid}).json()
     assert h2["granted"] is True and h2["granted_level"] == 2
 
     # Edit -> Run 3 -> Immediate Level 3 request blocked by Cooldown Gate
-    code3 = detail["starter_code"].replace("total = 0", "total = 2")
+    code3 = detail["starter_code"].replace("so_keo_du = n % k", "so_keo_du = n % k + 2")
     run3 = client.post("/api/code/run", json={"session_id": sid, "code": code3}).json()
     assert run3["session"]["cooldown_remaining_seconds"] > 0
     assert run3["session"]["can_unlock_next_hint"] is False
@@ -194,11 +198,15 @@ def test_code_run_rate_limit_returns_429(client: TestClient, monkeypatch):
     monkeypatch.setenv("RATE_LIMIT_RUNS_PER_MINUTE", "2")
     get_settings.cache_clear()
 
+ dev
+    detail = client.get("/api/problems/var-time-to-seconds").json()
+
     detail = client.get("/api/problems/var-celsius-to-f").json()
     as_student(client, "sv_rl")
+ main
     sid = client.post(
         "/api/sessions/start",
-        json={"student_code": "sv_rl", "problem_slug": "var-celsius-to-f"},
+        json={"student_code": "sv_rl", "problem_slug": "var-time-to-seconds"},
     ).json()["session_id"]
 
     r1 = client.post("/api/code/run", json={"session_id": sid, "code": detail["starter_code"]})
@@ -213,7 +221,7 @@ def test_verify_comprehension_requires_solved_and_valid_index(client: TestClient
     as_student(client, "sv_comp")
     sid = client.post(
         "/api/sessions/start",
-        json={"student_code": "sv_comp", "problem_slug": "var-celsius-to-f"},
+        json={"student_code": "sv_comp", "problem_slug": "var-time-to-seconds"},
     ).json()["session_id"]
 
     before_solve = client.post(
@@ -222,7 +230,10 @@ def test_verify_comprehension_requires_solved_and_valid_index(client: TestClient
     )
     assert before_solve.status_code == 400
 
-    fixed = "def celsius_to_fahrenheit(c):\n    return round(c * 9 / 5 + 32, 2)\n"
+    fixed = (
+        "def time_to_seconds(gio, phut, giay):\n"
+        "    return gio * 3600 + phut * 60 + giay\n"
+    )
     run_ok = client.post("/api/code/run", json={"session_id": sid, "code": fixed})
     assert run_ok.json()["passed"] is True
 
@@ -259,11 +270,14 @@ def test_security_headers_health_and_csv_export_sanitization(client: TestClient)
     as_student(client, dangerous_code)
     sid = client.post(
         "/api/sessions/start",
-        json={"student_code": dangerous_code, "problem_slug": "var-celsius-to-f"},
+        json={"student_code": dangerous_code, "problem_slug": "var-time-to-seconds"},
     ).json()["session_id"]
     client.post(
         "/api/code/run",
-        json={"session_id": sid, "code": "def celsius_to_fahrenheit(c):\n    return 0\n"},
+        json={
+            "session_id": sid,
+            "code": "def time_to_seconds(gio, phut, giay):\n    return 0\n",
+        },
     )
 
     csv_resp = client.get("/api/dashboard/export.csv")
