@@ -388,3 +388,16 @@ def test_normalize_database_url_for_postgres(monkeypatch):
         == "postgresql+psycopg://u:p@host/db"
     )
     assert db_module._normalize_database_url("sqlite:///./stepwise.db") == "sqlite:///./stepwise.db"
+
+@pytest.mark.parametrize("returncode, expected", [(-24, "TimeoutError"), (-1, "RuntimeError")])
+def test_cpu_limit_signal_is_distinct_from_other_failures(monkeypatch, returncode, expected):
+    monkeypatch.setattr(sandbox_module.signal, "SIGXCPU", 24, raising=False)
+    result = subprocess.CompletedProcess(["python"], returncode, stdout="", stderr="")
+    monkeypatch.setattr(sandbox_module.subprocess, "run", lambda *a, **kw: result)
+    run = run_in_sandbox(
+        code="def f(x):\n    return x\n",
+        function_name="f",
+        public_tests=[{"args": [1], "expected": 1}],
+        hidden_tests=[],
+    )
+    assert run.error_type == expected

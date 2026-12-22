@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import signal
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -104,7 +105,9 @@ def main():
 
         limit_bytes = 128 * 1024 * 1024
         resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
-        resource.setrlimit(resource.RLIMIT_CPU, (2, 2))
+        # Distinct soft limit reports SIGXCPU instead of an ambiguous SIGKILL.
+        # The parent still enforces its 2-second wall-clock timeout.
+        resource.setrlimit(resource.RLIMIT_CPU, (2, 3))
     except Exception:
         pass
     try:
@@ -423,6 +426,9 @@ def run_in_sandbox(
             env={"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
         )
     except subprocess.TimeoutExpired:
+        proc = None
+
+    if proc is None or (hasattr(signal, "SIGXCPU") and proc.returncode == -signal.SIGXCPU):
         return SandboxRunResult(
             passed=False,
             passed_count=0,
