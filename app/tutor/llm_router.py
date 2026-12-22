@@ -2,18 +2,23 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import time
 from functools import lru_cache
 
 import httpx
 from google import genai
-from google.genai.errors import APIError
+from google.genai import types
 
 from app.config import get_settings
 from app.models import Problem, SubmissionAttempt
 from app.tutor.guardrail import validate_and_sanitize_hint
 
 logger = logging.getLogger(__name__)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s: %(name)s: %(message)s",
+)
 
 LEVEL_TITLES = {
     1: "Mức 1 — Câu hỏi gợi mở",
@@ -123,6 +128,32 @@ def build_deterministic_hint(
         }
         return ast_specific.get(level, ast_specific[1])
 
+    if err_type == "CustomReview":
+        if common_errors:
+            entry = common_errors[0]
+            key = f"level_{level}"
+            if entry.get(key):
+                return entry[key]
+        custom_hints = {
+            1: (
+                f"Hàm `{problem.function_name}` của bạn đã chạy hợp lệ về cú pháp. "
+                "Nếu tự thử 1 trường hợp thường và 1 trường hợp biên theo đề bài, kết quả của bạn có khớp hoàn toàn không?"
+            ),
+            2: (
+                f"Hãy khoanh vùng kiểm tra nhánh điều kiện biên và câu lệnh `return` trong `{problem.function_name}` "
+                f"để đảm bảo khớp mọi yêu cầu của đề bài."
+            ),
+            3: (
+                "Khi tự kiểm chứng bài toán Python chưa có bộ test sẵn, cần kiểm tra đủ 3 nhóm dữ liệu: "
+                "giá trị điển hình, giá trị biên (0, rỗng, 1 phần tử), và kiểu dữ liệu trả về."
+            ),
+            4: (
+                f"Hướng hoàn thiện `{problem.function_name}`: rà lại từng yêu cầu trong đề bài theo thứ tự "
+                "đầu vào → biến đổi trung gian → giá trị `return`, rồi tự đối chiếu bằng 2–3 ví dụ nhỏ để xác nhận không thiếu nhánh xử lý."
+            ),
+        }
+        return custom_hints.get(level, custom_hints[1])
+
     if common_errors:
         entry = common_errors[0]
         key = f"level_{level}"
@@ -148,10 +179,19 @@ def build_deterministic_hint(
     }
     return generic.get(level, generic[1])
 
-
+GEMINI_COOLDOWN_SECONDS = 45.0
+_gemini_disabled_until = 0.0
+_router_lock = threading.Lock()
+_groq_client = httpx.Client(
+    base_url="https://api.groq.com/openai/v1",
+    timeout=httpx.Timeout(connect=2.0, read=6.0, write=4.0, pool=2.0),
+)
 @lru_cache(maxsize=4)
 def _get_gemini_client(api_key: str) -> genai.Client:
-    return genai.Client(api_key=api_key)
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=8000, retry_options=types.HttpRetryOptions(attempts=1)),
+    )
 
 
 def generate_hint(
@@ -163,6 +203,7 @@ def generate_hint(
 ) -> tuple[str, str, int, bool]:
     """Generate a level-locked Socratic hint via Gemini -> Groq -> Deterministic fallback, then Guardrail."""
     start = time.perf_counter()
+    global _gemini_disabled_until
     settings = get_settings()
     fallback = build_deterministic_hint(problem, attempt, level, ast_hint=ast_hint)
 
@@ -182,7 +223,7 @@ def generate_hint(
     # Lean context: only pass verified error localization + student's current code (saves ~60-70% tokens)
     user_prompt = (
         f"Bài tập: {problem.title} (hàm `{problem.function_name}`)\n"
-        f"Mô tả ngắn: {problem.description[:300]}\n"
+        f"Mô tả ngắn: {problem.description[:600]}\n"
         f"Kết quả kiểm chứng xác định: error_type={err_type}, error_line={err_line}, detail={err_detail}\n"
         f"Gợi ý AST cục bộ: {ast_hint or 'không có'}\n"
         f"Code hiện tại của sinh viên:\n```python\n{student_code[:1500]}\n```\n"
@@ -192,9 +233,16 @@ def generate_hint(
 
     raw_text: str | None = None
     provider = "deterministic"
+    gemini_ms = 0
+    groq_ms = 0
+
+    now = time.monotonic()
+    with _router_lock:
+        skip_gemini = now < _gemini_disabled_until
 
     # 1. Primary: Gemini API (`google-genai` Interactions API)
-    if settings.gemini_api_key:
+    if settings.gemini_api_key and not skip_gemini:
+        t0 = time.perf_counter()
         try:
             client = _get_gemini_client(settings.gemini_api_key)
             interaction = client.interactions.create(
@@ -207,15 +255,26 @@ def generate_hint(
             if interaction.output_text:
                 raw_text = interaction.output_text.strip()
                 provider = "gemini"
-        except (APIError, httpx.HTTPError, ValueError, RuntimeError, OSError) as exc:
-            logger.warning("Gemini fallback triggered: %s", exc)
+            if not raw_text:
+                raise ValueError("Empty Gemini response")
+        except Exception as exc:  # noqa: BLE001
+            with _router_lock:
+                _gemini_disabled_until = time.monotonic() + GEMINI_COOLDOWN_SECONDS
+            logger.warning(
+                "Gemini fallback triggered (cooldown %.0fs): %s",
+                GEMINI_COOLDOWN_SECONDS,
+                type(exc).__name__,
+            )
             raw_text = None
+        finally:
+            gemini_ms = int((time.perf_counter() - t0) * 1000)
 
     # 2. Fallback 1: Groq API
     if not raw_text and settings.groq_api_key:
+        t0 = time.perf_counter()
         try:
-            resp = httpx.post(
-                "https://api.groq.com/openai/v1/chat/completions",
+            resp = _groq_client.post(
+                "/chat/completions",
                 headers={"Authorization": f"Bearer {settings.groq_api_key}"},
                 json={
                     "model": settings.groq_model,
@@ -226,18 +285,18 @@ def generate_hint(
                     "max_tokens": 260,
                     "temperature": 0.3,
                 },
-                timeout=6.0,
             )
-            if resp.status_code == 200:
-                choices = resp.json().get("choices", [])
-                if choices:
-                    raw_text = (choices[0].get("message", {}).get("content") or "").strip()
-                    if raw_text:
-                        provider = "groq"
-        except (httpx.HTTPError, ValueError, KeyError, RuntimeError, OSError) as exc:
-            logger.warning("Groq fallback triggered: %s", exc)
+            resp.raise_for_status()
+            choices = resp.json().get("choices", [])
+            if choices:
+                raw_text = (choices[0].get("message", {}).get("content") or "").strip()
+                if raw_text:
+                    provider = "groq"
+        except (httpx.HTTPError, ValueError, KeyError, RuntimeError, OSError, TypeError, AttributeError) as exc:
+            logger.warning("Groq fallback triggered: %s", type(exc).__name__)
             raw_text = None
-
+        finally:
+            groq_ms = int((time.perf_counter() - t0) * 1000)
     # 3. Fallback 2: Deterministic Socratic Engine
     if not raw_text:
         raw_text = fallback
@@ -250,4 +309,12 @@ def generate_hint(
         fallback_hint=fallback,
     )
     latency_ms = int((time.perf_counter() - start) * 1000)
+    logger.info(
+        "LLM route done: provider=%s gemini_ms=%d groq_ms=%d total_ms=%d filtered=%s",
+        provider,
+        gemini_ms,
+        groq_ms,
+        latency_ms,
+        filtered,
+    )
     return safe_hint, provider, latency_ms, filtered

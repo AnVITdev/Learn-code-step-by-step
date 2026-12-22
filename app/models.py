@@ -22,6 +22,8 @@ class Problem(SQLModel, table=True):
     hidden_tests_json: str
     reference_solution: str
     common_errors_json: str = "[]"
+    is_custom: bool = Field(default=False, index=True)
+    created_by: str | None = Field(default=None, index=True)
 
 
 class PracticeSession(SQLModel, table=True):
@@ -74,6 +76,24 @@ class HintLog(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+class CodeSubmission(SQLModel, table=True):
+    """Saved Python code file submitted by a student for instructor reading/download."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    session_id: str = Field(foreign_key="practicesession.id", index=True)
+    student_code: str = Field(index=True)
+    problem_id: int = Field(foreign_key="problem.id", index=True)
+    filename: str
+    code: str
+    passed: bool = False
+    passed_count: int = 0
+    total_count: int = 0
+    hint_level_used: int = 0
+    paste_events_count: int = 0
+    note: str = ""
+    submitted_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 # --- Public API Schemas (Never expose hidden_tests or reference_solution!) ---
 
 
@@ -89,6 +109,8 @@ class ProblemSummary(BaseModel):
     topic: str
     title: str
     difficulty: str
+    is_custom: bool = False
+    created_by: str | None = None
 
 
 class ProblemPublic(ProblemSummary):
@@ -98,8 +120,18 @@ class ProblemPublic(ProblemSummary):
     public_tests: list[PublicTestCase]
 
 
+class CustomProblemCreateRequest(BaseModel):
+    student_code: str = Field(min_length=1, max_length=40)
+    statement: str = Field(..., min_length=10, max_length=4_000)
+    title: str = Field(default="", max_length=120)
+    function_name: str = Field(default="", max_length=64)
+    starter_code: str = Field(default="", max_length=15_000)
+    difficulty: str = Field(default="Tự chọn", max_length=32)
+    sample_tests: list[PublicTestCase] = Field(default_factory=list)
+
+
 class StartSessionRequest(BaseModel):
-    student_code: str = Field(default="sv01", min_length=1, max_length=40)
+    student_code: str = Field(min_length=1, max_length=40)
     problem_slug: str = Field(..., min_length=1, max_length=100)
 
 
@@ -211,6 +243,7 @@ class StudentProgressResponse(BaseModel):
     verified_slugs: list[str] = []
     solved_count: int
     total_problems: int
+    custom_problems_count: int = 0
 
 
 class AttemptHistoryItem(BaseModel):
@@ -228,6 +261,7 @@ class StudentProblemDetailItem(BaseModel):
     problem_slug: str
     topic: str
     title: str
+    is_custom: bool = False
     solved: bool
     comprehension_passed: bool
     attempts_count: int
@@ -252,6 +286,8 @@ class ProblemStatsItem(BaseModel):
     slug: str
     topic: str
     title: str
+    is_custom: bool = False
+    created_by: str | None = None
     sessions_count: int
     solved_count: int
     attempts_count: int
@@ -278,8 +314,45 @@ class DashboardSummaryResponse(BaseModel):
     solve_rate_pct: float
     total_attempts: int
     total_hints: int
+    total_submissions: int = 0
     avg_hint_latency_ms: float
     injection_blocked_count: int
     output_filtered_count: int
     problem_stats: list[ProblemStatsItem]
     student_stats: list[StudentStatsItem]
+
+
+class SubmitCodeRequest(BaseModel):
+    session_id: str = Field(..., min_length=1, max_length=64)
+    code: str = Field(..., min_length=1, max_length=25_000)
+    note: str = Field(default="", max_length=300)
+    pasted_chars: int = Field(default=0, ge=0)
+
+
+class CodeSubmissionSummary(BaseModel):
+    id: int
+    session_id: str
+    student_code: str
+    problem_slug: str
+    problem_title: str
+    topic: str
+    is_custom: bool = False
+    filename: str
+    passed: bool
+    passed_count: int
+    total_count: int
+    hint_level_used: int
+    paste_events_count: int
+    note: str = ""
+    line_count: int
+    submitted_at: datetime
+
+
+class CodeSubmissionDetail(CodeSubmissionSummary):
+    code: str
+
+
+class SubmitCodeResponse(BaseModel):
+    submission: CodeSubmissionSummary
+    session: SessionStateResponse
+    message: str

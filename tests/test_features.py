@@ -12,6 +12,7 @@ from app.data.problems import COMPREHENSION_CHECKS, SEED_PROBLEMS
 from app.db import get_session
 from app.main import app, seed_problems
 from app.tutor.guardrail import detect_prompt_injection, validate_and_sanitize_hint
+from tests.classroom import TEACHER, as_student
 
 
 @pytest.fixture()
@@ -31,6 +32,7 @@ def client(monkeypatch):
 
     app.dependency_overrides[get_session] = override_get_session
     with TestClient(app) as c:
+        c.auth = TEACHER
         yield c
     app.dependency_overrides.clear()
 
@@ -148,8 +150,13 @@ def test_output_filter_blocks_leaked_code():
 
 
 def test_effort_gate_ignores_whitespace_only_edits(client: TestClient):
+  dev
     slug = "func-tinh-giai-thua"
     detail = client.get(f"/api/problems/{slug}").json()
+
+    detail = client.get("/api/problems/loop-sum-even").json()
+    as_student(client, "sv_effort")
+ main
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_effort", "problem_slug": slug},
@@ -183,8 +190,13 @@ def test_ast_localization_and_dashboard_analytics(client: TestClient):
     assert d2.diagnostic_tag == "missing_return"
 
     # Simulate student practice + injection attempt -> check dashboard & progress
+ dev
     slug = "var-time-to-seconds"
     detail = client.get(f"/api/problems/{slug}").json()
+=======
+    detail = client.get("/api/problems/var-celsius-to-f").json()
+    as_student(client, "sv_dash")
+ main
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_dash", "problem_slug": slug},
@@ -226,7 +238,11 @@ def test_v2_comprehension_check_paste_telemetry_and_one_line_guardrail(client: T
     )
     assert f_ret is True and out_ret == fallback
 
+dev
     slug = "func-tinh-giai-thua"
+
+    as_student(client, "sv_v2")
+ main
     sid = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_v2", "problem_slug": slug},

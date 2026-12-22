@@ -8,6 +8,7 @@ from sqlmodel import Session, SQLModel, create_engine
 import app.db as db_module
 from app.db import get_session
 from app.main import app, seed_problems
+from tests.classroom import TEACHER, as_student
 
 
 @pytest.fixture()
@@ -27,6 +28,7 @@ def client(monkeypatch):
 
     app.dependency_overrides[get_session] = override_get_session
     with TestClient(app) as c:
+        c.auth = TEACHER
         yield c
     app.dependency_overrides.clear()
 
@@ -42,6 +44,7 @@ def test_skeleton_end_to_end_flow(client: TestClient):
     assert "hidden_tests" not in detail
 
     # 2. Start session
+    as_student(client, "sv_test")
     sess = client.post(
         "/api/sessions/start",
         json={"student_code": "sv_test", "problem_slug": slug},

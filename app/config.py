@@ -4,12 +4,6 @@ from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-def _default_database_url() -> str:
-    if os.environ.get("VERCEL"):
-        return "sqlite:////tmp/stepwise.db"
-    return "sqlite:///./stepwise.db"
-
-
 class Settings(BaseSettings):
     """Application settings loaded strictly from server environment / .env."""
 
@@ -19,7 +13,21 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
-    database_url: str = _default_database_url()
+    database_url: str = "sqlite:///./stepwise.db"
+    teacher_password: str = ""
+    secure_cookie: bool = False
+
+    def model_post_init(self, context, /):
+        if self.teacher_password and len(self.teacher_password.strip()) < 24:
+            raise RuntimeError("TEACHER_PASSWORD must contain at least 24 characters")
+        if os.getenv("VERCEL"):
+            if not self.database_url.startswith(
+                ("postgres://", "postgresql://", "postgresql+psycopg://")
+            ):
+                raise RuntimeError("Vercel requires a persistent PostgreSQL DATABASE_URL")
+            if not self.teacher_password:
+                raise RuntimeError("Vercel requires TEACHER_PASSWORD")
+
     rate_limit_hints_per_minute: int = 20
     rate_limit_runs_per_minute: int = 30
     rate_limit_sessions_per_minute: int = 15
