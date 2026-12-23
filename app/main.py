@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.access import access, check_owner, teacher
 from app.checker.ast_guard import normalized_code_hash
@@ -58,7 +58,7 @@ from app.models import (
     VerifyComprehensionRequest,
     VerifyComprehensionResponse,
 )
-from app.tutor.practice import recommend_practice
+from app.tutor.practice import GENERATED_PREFIX, generate_practice, recommend_practice
 from app.tutor.problem_builder import build_custom_problem
 from app.tutor.state_machine import (
     build_session_state,
@@ -335,7 +335,62 @@ def get_practice_suggestions(
     student_code: str = PathParam(..., min_length=1, max_length=40),
 ):
     check_owner(request, student_code)
-    return recommend_practice(db, student_code, STANDARD_SLUGS)
+    return recommend_practice(db, student_code, _practice_slugs(db, student_code))
+
+
+def _practice_slugs(db: DBSessionDep, student_code: str) -> list[str]:
+    """Bài có sẵn cộng với bài đã sinh riêng cho người học này."""
+    generated = db.exec(
+        select(Problem.slug).where(
+            Problem.created_by == student_code, Problem.slug.startswith(GENERATED_PREFIX)
+        )
+    ).all()
+    return [*STANDARD_SLUGS, *generated]
+
+
+@app.post("/api/students/{student_code}/practice/generate", response_model=ProblemPublic)
+def generate_practice_problem(
+    request: Request,
+    db: DBSessionDep,
+    student_code: str = PathParam(..., min_length=1, max_length=40),
+    topic: str = Query(..., max_length=80),
+):
+    check_owner(request, student_code)
+    slugs = _practice_slugs(db, student_code)
+    item = next(
+        (i for i in recommend_practice(db, student_code, slugs) if i["topic"] == topic), None
+    )
+    if not item or item["slug"]:
+        raise HTTPException(409, "Chủ đề này vẫn còn bài chưa giải hoặc chưa được coi là yếu.")
+    if not check_custom_problem_rate_limit(_client_ip(request)):
+        raise HTTPException(429, "Bạn tạo bài quá nhanh, hãy thử lại sau ít phút.")
+
+    titles = db.exec(
+        select(Problem.title).where(Problem.topic == topic, col(Problem.slug).in_(slugs))
+    ).all()
+    built = generate_practice(topic, item["reason"], list(titles))
+    if built is None:
+        raise HTTPException(503, "Chưa tạo được bài mới (AI chưa sẵn sàng). Hãy thử lại sau.")
+
+    problem = Problem(
+        slug=built.slug,
+        topic=built.topic,
+        title=built.title,
+        difficulty=built.difficulty,
+        description=built.description,
+        function_name=built.function_name,
+        starter_code=built.starter_code,
+        public_tests_json=json.dumps(built.public_tests, ensure_ascii=False),
+        hidden_tests_json=json.dumps(built.hidden_tests, ensure_ascii=False),
+        reference_solution=built.reference_solution,
+        common_errors_json=json.dumps(built.common_errors, ensure_ascii=False),
+        is_custom=True,
+        created_by=student_code,
+    )
+    db.add(problem)
+    db.commit()
+    db.refresh(problem)
+    return _to_problem_public(problem)
 
 
 @app.post("/api/sessions/start", response_model=SessionStateResponse)
