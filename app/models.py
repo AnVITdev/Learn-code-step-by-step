@@ -251,6 +251,13 @@ class StudentProgressResponse(BaseModel):
     custom_problems_count: int = 0
 
 
+class PracticeSuggestion(BaseModel):
+    slug: str
+    title: str
+    topic: str
+    reason: str
+
+
 class AttemptHistoryItem(BaseModel):
     id: int
     passed: bool

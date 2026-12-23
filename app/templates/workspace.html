@@ -1350,6 +1350,11 @@
       <h1 id="problemTitle" class="problem-title">Đang tải bài tập…</h1>
       <p id="problemDesc" class="desc"></p>
 
+      <section id="practiceBox" hidden aria-label="Luyện thêm cho bạn" style="border:1px solid var(--border);background:var(--accent-soft);border-radius:var(--radius);padding:12px;">
+        <strong>Luyện thêm cho bạn</strong>
+        <div id="practiceList"></div>
+      </section>
+
       <details id="publicExamplesBox" class="examples-box" open>
         <summary>Ví dụ mẫu</summary>
         <div id="publicExamplesGrid" class="examples-grid"></div>
@@ -2181,7 +2186,37 @@
       }
     });
 
+    async function refreshPractice() {
+      const box = document.getElementById("practiceBox");
+      try {
+        const sc = encodeURIComponent(getStudentCode());
+        const items = await fetchJson(`/api/students/${sc}/practice`);
+        document.getElementById("practiceList").replaceChildren(...items.map((item) => {
+          const row = document.createElement("div");
+          row.style.marginTop = "8px";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-sm";
+          btn.textContent = `Làm bài: ${item.title}`;
+          btn.addEventListener("click", () => {
+            problemSelect.value = item.slug;
+            selectProblem(item.slug);
+          });
+          const why = document.createElement("div");
+          why.className = "muted";
+          why.textContent = `${item.topic}: ${item.reason}`;
+          row.append(btn, why);
+          return row;
+        }));
+        box.hidden = items.length === 0;
+      } catch (err) {
+        box.hidden = true;
+        console.error(err);
+      }
+    }
+
     async function refreshProgress() {
+      refreshPractice();
       try {
         const sc = encodeURIComponent(getStudentCode());
         const prog = await fetchJson(`/api/students/${sc}/progress`);
@@ -2442,6 +2477,8 @@
         }
         if (data.passed) {
           await refreshProgress();
+        } else {
+          refreshPractice();
         }
       } catch (err) {
         if (seq !== selectSeq) return;

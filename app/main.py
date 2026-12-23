@@ -36,6 +36,7 @@ from app.models import (
     HintRequest,
     HintResponse,
     PracticeSession,
+    PracticeSuggestion,
     Problem,
     ProblemPublic,
     ProblemStatsItem,
@@ -57,6 +58,7 @@ from app.models import (
     VerifyComprehensionRequest,
     VerifyComprehensionResponse,
 )
+from app.tutor.practice import recommend_practice
 from app.tutor.problem_builder import build_custom_problem
 from app.tutor.state_machine import (
     build_session_state,
@@ -324,6 +326,16 @@ def get_student_progress(
         total_problems=total_problems,
         custom_problems_count=len(custom_owned),
     )
+
+
+@app.get("/api/students/{student_code}/practice", response_model=list[PracticeSuggestion])
+def get_practice_suggestions(
+    request: Request,
+    db: DBSessionDep,
+    student_code: str = PathParam(..., min_length=1, max_length=40),
+):
+    check_owner(request, student_code)
+    return recommend_practice(db, student_code, STANDARD_SLUGS)
 
 
 @app.post("/api/sessions/start", response_model=SessionStateResponse)
