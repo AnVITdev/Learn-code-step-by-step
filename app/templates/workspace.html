@@ -2197,10 +2197,26 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "btn btn-sm";
-          btn.textContent = `Làm bài: ${item.title}`;
-          btn.addEventListener("click", () => {
-            problemSelect.value = item.slug;
-            selectProblem(item.slug);
+          btn.textContent = item.slug ? `Làm bài: ${item.title}` : "Tạo bài mới";
+          btn.addEventListener("click", async () => {
+            if (item.slug) {
+              problemSelect.value = item.slug;
+              selectProblem(item.slug);
+              return;
+            }
+            btn.disabled = true;
+            btn.textContent = "Đang tạo bài…";
+            try {
+              const created = await fetchJson(
+                `/api/students/${sc}/practice/generate?topic=${encodeURIComponent(item.topic)}`,
+                { method: "POST" }
+              );
+              await loadProblemList(created.slug);
+            } catch (err) {
+              btn.disabled = false;
+              btn.textContent = "Thử tạo lại";
+              why.textContent = err.message;
+            }
           });
           const why = document.createElement("div");
           why.className = "muted";

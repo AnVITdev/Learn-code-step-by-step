@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from sqlmodel import col, select
 
 from app.models import PracticeSession, Problem, SubmissionAttempt
+from app.tutor.problem_builder import BuiltCustomProblem, build_custom_problem
 
 WEAK_THRESHOLD = 3  # điểm tối thiểu để coi một chủ đề là đang yếu
 ERROR_LABELS = {
@@ -62,8 +63,6 @@ def recommend_practice(db, student_code: str, slugs, limit: int = 2) -> list[dic
         if t["score"] < WEAK_THRESHOLD or len(result) == limit:
             continue
         nxt = next((p for p in problems if p.topic == name and p.id not in solved), None)
-        if nxt is None:
-            continue
         parts = []
         if t["fails"]:
             parts.append(f"{t['fails']} lần chạy chưa đạt")
@@ -72,6 +71,30 @@ def recommend_practice(db, student_code: str, slugs, limit: int = 2) -> list[dic
         if t["errors"]:
             parts.append(f"hay gặp: {ERROR_LABELS[t['errors'].most_common(1)[0][0]]}")
         result.append(
-            {"slug": nxt.slug, "title": nxt.title, "topic": name, "reason": ", ".join(parts)}
+            {
+                "slug": nxt.slug if nxt else "",  # rỗng = hết bài, cần sinh bài mới
+                "title": nxt.title if nxt else "",
+                "topic": name,
+                "reason": ", ".join(parts),
+            }
         )
     return result
+
+
+GENERATED_PREFIX = "practice-"
+
+
+def generate_practice(topic: str, reason: str, titles: list[str]) -> BuiltCustomProblem | None:
+    """Nhờ AI sinh một bài mới. Trả None nếu không có bài nào qua được kiểm tra chạy thử."""
+    statement = (
+        f"Hãy tự ra MỘT bài tập Python MỚI, mức dễ, chủ đề: {topic}. "
+        f"Người học đang yếu: {reason}. Bài phải luyện đúng điểm yếu này "
+        f"và khác các bài đã có: {', '.join(titles)}."
+    )
+    built = build_custom_problem(statement=statement)
+    # Chỉ nhận bài mà lời giải mẫu đã chạy đúng trong sandbox và có đề riêng.
+    if built.generation_source == "deterministic" or built.description == statement:
+        return None
+    built.slug = GENERATED_PREFIX + built.slug.removeprefix("custom-")
+    built.topic = topic
+    return built
