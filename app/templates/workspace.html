@@ -961,6 +961,8 @@
     }
     .quick-chip:hover { border-color: var(--accent); color: var(--accent); }
 
+    #otherPractice[hidden], #practiceChoices[hidden] { display: none; }
+    #practiceMessage:not(:empty) { margin-top: 8px; }
     .hint-card {
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -1459,6 +1461,18 @@
       <div style="display:flex;gap:8px;">
         <input id="questionInput" class="field" style="flex:1;" type="text" autocomplete="off" aria-label="Câu hỏi gửi gia sư" placeholder="Hỏi về lỗi đang gặp…" />
         <button id="hintBtn" class="btn btn-primary" type="button">Xin gợi ý</button>
+      </div>
+
+      <button id="needPractice" type="button" class="btn" disabled
+              aria-expanded="false" aria-controls="practiceChoices">Mình chưa hiểu · Luyện thêm</button>
+      <div id="practiceChoices" class="hint-card" hidden>
+        <strong id="practiceTopic"></strong>
+        <p class="muted">Bạn có thể luyện ngay, kể cả khi vừa làm đúng bài.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button type="button" id="newPractice" class="btn btn-primary">Tạo bài mới bằng AI</button>
+          <button type="button" id="otherPractice" class="btn">Làm bài cùng chủ đề</button>
+        </div>
+        <div id="practiceMessage" class="muted" role="status"></div>
       </div>
 
       <div id="hintFeed" style="display:flex;flex-direction:column;gap:10px;" aria-live="polite">
@@ -2186,6 +2200,59 @@
       }
     });
 
+    const needPractice = document.getElementById("needPractice");
+    const practiceChoices = document.getElementById("practiceChoices");
+    const newPractice = document.getElementById("newPractice");
+    const otherPractice = document.getElementById("otherPractice");
+    const practiceMessage = document.getElementById("practiceMessage");
+    let generatedExercise = null;
+
+    function otherExercise() {
+      const peers = allProblems.filter(p =>
+        p.topic === currentProblem.topic && p.slug !== currentProblem.slug);
+      return peers.find(p => !solvedSlugs.has(p.slug)) || peers[0];
+    }
+
+    needPractice.addEventListener("click", () => {
+      practiceChoices.hidden = !practiceChoices.hidden;
+      needPractice.setAttribute("aria-expanded", String(!practiceChoices.hidden));
+      document.getElementById("practiceTopic").textContent = currentProblem.topic;
+      otherPractice.hidden = !otherExercise();
+    });
+
+    function openExercise(problem) {
+      if (!problem || !currentSession) return;
+      if (codeEditor.value !== (currentSession.last_code || currentProblem.starter_code)
+          && !confirm("Phần mã chưa chạy sẽ mất khi chuyển bài. Bạn muốn chuyển luôn?")) return;
+      if (problem === generatedExercise) return loadProblemList(problem.slug);
+      problemSelect.value = problem.slug;
+      return selectProblem(problem.slug);
+    }
+
+    otherPractice.addEventListener("click", () => openExercise(otherExercise()));
+    newPractice.addEventListener("click", async () => {
+      if (generatedExercise) return openExercise(generatedExercise);
+      const seq = selectSeq;
+      const sc = encodeURIComponent(getStudentCode());
+      const query = new URLSearchParams({topic: currentProblem.topic, source_slug: currentProblem.slug});
+      newPractice.disabled = true;
+      newPractice.textContent = "Đang tạo bài…";
+      practiceMessage.textContent = "AI đang soạn bài và hệ thống sẽ kiểm tra lời giải mẫu.";
+      try {
+        const created = await fetchJson(`/api/students/${sc}/practice/generate?${query}`, {method: "POST"});
+        if (seq !== selectSeq) return;
+        generatedExercise = created;
+        practiceMessage.textContent = `Đã tạo bài: ${created.title}`;
+        newPractice.textContent = "Mở bài mới";
+      } catch (err) {
+        if (seq !== selectSeq) return;
+        practiceMessage.textContent = err.message;
+        newPractice.textContent = "Thử tạo lại";
+      } finally {
+        if (seq === selectSeq) newPractice.disabled = false;
+      }
+    });
+
     async function refreshPractice() {
       const box = document.getElementById("practiceBox");
       try {
@@ -2305,7 +2372,7 @@
         });
         await refreshProgress();
         if (allProblems.length > 0) {
-          const savedSlug = preferredSlug || localStorage.getItem("stepwise_last_slug");
+          const savedSlug = preferredSlug || localStorage.getItem(`stepwise_last_slug:${sc}`);
           const initialSlug = allProblems.some((p) => p.slug === savedSlug)
             ? savedSlug
             : allProblems[0].slug;
@@ -2343,6 +2410,13 @@
 
     async function selectProblem(slug) {
       const seq = ++selectSeq;
+      needPractice.disabled = true;
+      needPractice.setAttribute("aria-expanded", "false");
+      practiceChoices.hidden = true;
+      generatedExercise = null;
+      newPractice.disabled = false;
+      newPractice.textContent = "Tạo bài mới bằng AI";
+      practiceMessage.textContent = "";
       currentSession = null;
       hintFeed.replaceChildren();
       clearTimers();
@@ -2354,7 +2428,7 @@
         const prob = await fetchJson(`/api/problems/${encodeURIComponent(slug)}`);
         if (seq !== selectSeq) return;
         currentProblem = prob;
-        localStorage.setItem("stepwise_last_slug", slug);
+        localStorage.setItem(`stepwise_last_slug:${encodeURIComponent(getStudentCode())}`, slug);
         problemTitle.textContent = currentProblem.title;
         problemTopic.textContent = currentProblem.topic;
         problemDiff.textContent = `Độ khó: ${currentProblem.difficulty}`;
@@ -2377,6 +2451,7 @@
         highlightedErrorLine = null;
         highlightedTraceLine = null;
         codeEditor.value = session.last_code || currentProblem.starter_code;
+        needPractice.disabled = false;
         syncEditorView();
         syncSessionUI(session);
         runResultBox.innerHTML = '<div class="muted">Bấm Chạy kiểm thử để kiểm tra bài làm.</div>';
@@ -2649,7 +2724,19 @@
       return box;
     }
 
-    function renderRunResult(data) {
+    function practiceShortcut() {
+      const reviewBtn = el("button", "btn btn-primary", "Mình chưa hiểu · Luyện thêm");
+        reviewBtn.type = "button";
+      reviewBtn.addEventListener("click", () => {
+        if (practiceChoices.hidden) needPractice.click();
+        practiceChoices.scrollIntoView({ block: "center" });
+        newPractice.focus({ preventScroll: true });
+      });
+      reviewBtn.style.marginTop = "10px";
+      return reviewBtn;
+    }
+
+    function renderRunResult(data, existingQuiz = null) {
       runResultBox.innerHTML = "";
 
       if (data.passed) {
@@ -2657,6 +2744,7 @@
         const msg = el("div", "", `Vượt qua toàn bộ ${data.passed_count}/${data.total_count} test. ${student.startsWith("guest-") ? "Bạn đang dùng thử." : "Bấm Nộp bài để gửi bài cho giảng viên."}`);
         msg.style.fontWeight = "500";
         banner.appendChild(msg);
+        banner.appendChild(practiceShortcut());
         const idx = allProblems.findIndex((p) => currentProblem && p.slug === currentProblem.slug);
         if (idx >= 0 && idx < allProblems.length - 1) {
           const nextBtn = el("button", "btn btn-sm", "Sang bài tiếp");
@@ -2709,7 +2797,7 @@
             pBtn.type = "button";
             pBtn.addEventListener("click", () => {
               currentTestFilter = key;
-              renderRunResult(data);
+              renderRunResult(data, runResultBox.querySelector(".verify-card"));
             });
             pills.appendChild(pBtn);
           });
@@ -2742,7 +2830,13 @@
         runResultBox.appendChild(renderTraceStepper(data.trace_steps));
       }
 
-      if (data.comprehension_question) {
+      if (existingQuiz) {
+        runResultBox.appendChild(existingQuiz);
+      } else if (data.passed && data.session.comprehension_locked) {
+        runResultBox.appendChild(el("p", "muted", "Bạn đã hết lượt trả lời câu hỏi trong phiên này."));
+        runResultBox.appendChild(practiceShortcut());
+      } else if (data.comprehension_question) {
+        const quizSessionId = data.session.session_id;
         const card = el("div", "verify-card");
         const title = el("div", "", "Câu hỏi kiểm tra nhanh");
         title.style.fontWeight = "600";
@@ -2755,20 +2849,22 @@
           const btn = el("button", "verify-opt", optText);
           btn.type = "button";
           btn.addEventListener("click", async () => {
+            if (currentSession?.session_id !== quizSessionId || btn.disabled) return;
+            const options = card.querySelectorAll(".verify-opt");
+            options.forEach((option) => { option.disabled = true; });
+            let finished = false;
             try {
               const vData = await fetchJson("/api/sessions/verify-comprehension", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ session_id: currentSession.session_id, selected_index: idx }),
+                body: JSON.stringify({ session_id: quizSessionId, selected_index: idx }),
               });
               if (currentSession?.session_id !== vData.session.session_id) return;
               syncSessionUI(vData.session);
               btn.classList.add(vData.correct ? "opt-correct" : "opt-wrong");
-              feedback.textContent = (vData.correct ? "Chính xác. " : `Chưa đúng (còn ${vData.attempts_remaining} lượt). `) + vData.explanation;
+              feedback.textContent = (vData.correct ? "Chính xác. " : "") + vData.explanation;
               feedback.style.color = vData.correct ? "var(--ok)" : "var(--err)";
-              if (vData.correct || vData.locked || vData.session.comprehension_locked) {
-                card.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-              }
+              finished = vData.correct || vData.locked || vData.session.comprehension_locked;
               if (vData.correct) {
                 await refreshProgress();
                 showToast("Đã xác nhận hiểu bài");
@@ -2776,11 +2872,15 @@
             } catch (err) {
               feedback.textContent = err.message;
               feedback.style.color = "var(--err)";
+            } finally {
+              if (!finished) {
+                options.forEach((option) => { option.disabled = option.classList.contains("opt-wrong"); });
+              }
             }
           });
           card.appendChild(btn);
         });
-        card.appendChild(feedback);
+        card.append(feedback, practiceShortcut());
         runResultBox.appendChild(card);
       }
     }

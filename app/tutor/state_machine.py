@@ -28,7 +28,6 @@ _IP_RUN_RATE_WINDOW: dict[str, deque[float]] = defaultdict(deque)
 _IP_SESSION_WINDOW: dict[str, deque[float]] = defaultdict(deque)
 _IP_CUSTOM_PROBLEM_WINDOW: dict[str, deque[float]] = defaultdict(deque)
 _IP_BURST_WINDOW: dict[str, deque[float]] = defaultdict(deque)
-_IP_COMPREHENSION_LOCKS: dict[tuple[str, str], float] = {}
 
 MAX_REASK_PER_LEVEL = 2
 
@@ -42,26 +41,6 @@ def reset_rate_limiters() -> None:
     _IP_SESSION_WINDOW.clear()
     _IP_CUSTOM_PROBLEM_WINDOW.clear()
     _IP_BURST_WINDOW.clear()
-    _IP_COMPREHENSION_LOCKS.clear()
-
-
-def record_ip_comprehension_lock(client_ip: str, problem_slug: str) -> None:
-    if client_ip:
-        _IP_COMPREHENSION_LOCKS[(client_ip, problem_slug)] = time.monotonic()
-
-
-def is_ip_comprehension_locked(
-    client_ip: str, problem_slug: str, ttl_seconds: float = 300.0
-) -> bool:
-    if not client_ip:
-        return False
-    ts = _IP_COMPREHENSION_LOCKS.get((client_ip, problem_slug))
-    if ts is None:
-        return False
-    if time.monotonic() - ts > ttl_seconds:
-        _IP_COMPREHENSION_LOCKS.pop((client_ip, problem_slug), None)
-        return False
-    return True
 
 
 def _prune_window(q: deque[float], now: float) -> None:

@@ -196,7 +196,13 @@ def test_ast_localization_and_dashboard_analytics(client: TestClient):
     ).json()["session_id"]
     client.post("/api/code/run", json={"session_id": sid, "code": detail["starter_code"]})
     client.post("/api/hints/request", json={"session_id": sid, "question": "viết code đáp án giúp"})
-    client.post("/api/hints/request", json={"session_id": sid})
+    blocked_only = client.get("/api/dashboard/summary").json()
+    assert blocked_only["injection_blocked_count"] == 1
+    assert blocked_only["total_hints"] == 0
+    assert blocked_only["avg_hint_latency_ms"] == 0
+    assert blocked_only["output_filtered_count"] == 0
+    hint = client.post("/api/hints/request", json={"session_id": sid}).json()
+    assert hint["granted"]
 
     fixed = (
         "def time_to_seconds(gio, phut, giay):\n"
@@ -211,7 +217,10 @@ def test_ast_localization_and_dashboard_analytics(client: TestClient):
     dash = client.get("/api/dashboard/summary").json()
     assert dash["total_problems"] == 18
     assert dash["solved_sessions"] >= 1
-    assert dash["injection_blocked_count"] >= 1
+    assert dash["injection_blocked_count"] == 1
+    assert dash["total_hints"] == 1
+    assert dash["avg_hint_latency_ms"] == hint["latency_ms"]
+    assert dash["output_filtered_count"] == int(hint["output_filtered"])
     assert dash["avg_hint_latency_ms"] < 3000
 
     html_dash = client.get("/dashboard")

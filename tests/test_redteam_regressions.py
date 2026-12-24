@@ -575,7 +575,7 @@ def test_rt14_output_guardrail_blocks_backtick_stmts_arrows_subexpr_and_blockquo
     assert sanitized == fallback
 
 
-def test_rt15_ip_comprehension_lock_blocks_student_code_switch_bypass(client: TestClient):
+def test_rt15_quiz_lock_is_private_to_student_on_shared_ip(client: TestClient):
     slug = "var-time-to-seconds"
     fixed = (
         "def time_to_seconds(gio, phut, giay):\n"
@@ -601,7 +601,7 @@ def test_rt15_ip_comprehension_lock_blocks_student_code_switch_bypass(client: Te
     ).json()
     assert w2["locked"] is True
 
-    # Switching student_code on same IP for same problem cannot pass comprehension
+    # Two authenticated classmates can share one network and exercise.
     as_student(client, "rt15_b")
     sid_b = client.post(
         "/api/sessions/start",
@@ -612,6 +612,17 @@ def test_rt15_ip_comprehension_lock_blocks_student_code_switch_bypass(client: Te
         "/api/sessions/verify-comprehension",
         json={"session_id": sid_b, "selected_index": correct_idx},
     ).json()
-    assert switched["correct"] is False
-    assert switched["locked"] is True
-    assert switched["session"]["comprehension_passed"] is False
+    assert switched["correct"] is True
+    assert switched["locked"] is False
+    assert switched["session"]["comprehension_passed"] is True
+    assert switched["session"]["comprehension_attempts"] == 0
+    assert client.post(
+        "/api/sessions/verify-comprehension",
+        json={"session_id": sid_a, "selected_index": correct_idx},
+    ).status_code == 403
+    as_student(client, "rt15_a")
+    original = client.post(
+        "/api/sessions/verify-comprehension",
+        json={"session_id": sid_a, "selected_index": correct_idx},
+    ).json()
+    assert original["locked"] and not original["correct"]

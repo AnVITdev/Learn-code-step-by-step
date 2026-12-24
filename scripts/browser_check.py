@@ -72,6 +72,18 @@ def smoke(base):
         p.fill("#codeEditor", CORRECT)
         p.click("#runBtn")
         expect(p.locator("#runResultBox")).to_contain_text("6/6")
+        quiz = p.locator(".verify-card")
+        wrong = quiz.get_by_role("button", name="Bỏ qua toàn bộ", exact=False)
+        wrong.click()
+        expect(wrong).to_be_disabled()
+        p.locator("#runResultBox .filter-pill").first.click()
+        expect(wrong).to_be_disabled()
+        quiz.get_by_role("button", name="Viết hàm", exact=False).click()
+        expect(quiz).to_contain_text("Chính xác")
+        expect(quiz.locator(".verify-opt:enabled")).to_have_count(0)
+        quiz.get_by_role("button", name="Mình chưa hiểu").click()
+        expect(p.locator("#newPractice")).to_be_visible()
+        expect(p.locator("#otherPractice")).to_be_visible()
         p.click("#submitCodeBtn")
         expect(p.locator("#submitNotice")).to_contain_text("Đã nộp")
         with p.expect_download() as event:
@@ -83,6 +95,9 @@ def smoke(base):
         expect(p.locator("#accessDialog")).to_be_visible()
         summary = teacher.request.get(base + "/api/dashboard/summary").json()
         assert summary["total_submissions"] == 1 and summary["total_sessions"] == 1
+        teacher.reload(wait_until="domcontentloaded")
+        expect(teacher.locator("#navBadgeSubmissions")).to_have_text("1")
+        expect(teacher.locator("#sec-overview")).to_contain_text("Tỷ lệ phiên đạt kiểm thử")
         assert not errors, errors
         print("teacher, student, submit, download, restore, logout OK")
         browser.close()

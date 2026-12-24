@@ -65,9 +65,7 @@ from app.tutor.state_machine import (
     check_code_run_rate_limit,
     check_custom_problem_rate_limit,
     check_session_start_rate_limit,
-    is_ip_comprehension_locked,
     process_hint_request,
-    record_ip_comprehension_lock,
 )
 
 # Keep previous cohorts' rows and submissions, but only offer the current syllabus.
@@ -354,21 +352,29 @@ def generate_practice_problem(
     db: DBSessionDep,
     student_code: str = PathParam(..., min_length=1, max_length=40),
     topic: str = Query(..., max_length=80),
+    source_slug: str | None = Query(None, min_length=1, max_length=100),
 ):
     check_owner(request, student_code)
     slugs = _practice_slugs(db, student_code)
-    item = next(
-        (i for i in recommend_practice(db, student_code, slugs) if i["topic"] == topic), None
-    )
-    if not item or item["slug"]:
-        raise HTTPException(409, "Chủ đề này vẫn còn bài chưa giải hoặc chưa được coi là yếu.")
+    if source_slug:
+        source = get_problem(source_slug, request, db)
+        if source.topic != topic:
+            raise HTTPException(409, "Chủ đề không khớp với bài đang học.")
+        reason = f"Người học chưa hiểu bài {source.title}. Hãy luyện lại cùng kỹ năng bằng ví dụ đơn giản hơn."
+    else:
+        item = next(
+            (i for i in recommend_practice(db, student_code, slugs) if i["topic"] == topic), None
+        )
+        if not item or item["slug"]:
+            raise HTTPException(409, "Chủ đề này vẫn còn bài chưa giải hoặc chưa được coi là yếu.")
+        reason = item["reason"]
     if not check_custom_problem_rate_limit(_client_ip(request)):
         raise HTTPException(429, "Bạn tạo bài quá nhanh, hãy thử lại sau ít phút.")
 
     titles = db.exec(
         select(Problem.title).where(Problem.topic == topic, col(Problem.slug).in_(slugs))
     ).all()
-    built = generate_practice(topic, item["reason"], list(titles))
+    built = generate_practice(topic, reason, list(titles))
     if built is None:
         raise HTTPException(503, "Chưa tạo được bài mới (AI chưa sẵn sàng). Hãy thử lại sau.")
 
@@ -765,7 +771,6 @@ def verify_comprehension(
     if not problem:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài tập.")
 
-    client_ip = _client_ip(request)
     check = COMPREHENSION_CHECKS.get(problem.slug)
     max_wrong = get_settings().max_comprehension_wrong_attempts
     if not check:
@@ -790,7 +795,7 @@ def verify_comprehension(
             session=build_session_state(db, ps, problem),
         )
 
-    if ps.comprehension_attempts >= max_wrong or is_ip_comprehension_locked(client_ip, problem.slug):
+    if ps.comprehension_attempts >= max_wrong:
         return VerifyComprehensionResponse(
             correct=False,
             locked=True,
@@ -824,8 +829,6 @@ def verify_comprehension(
     db.refresh(ps)
     remaining = max(0, max_wrong - ps.comprehension_attempts)
     locked = remaining == 0
-    if locked:
-        record_ip_comprehension_lock(client_ip, problem.slug)
     explanation = (
         f"Đã hết {max_wrong} lượt thử. Giải thích: {check['explanation']}"
         if locked
@@ -895,13 +898,15 @@ def dashboard_summary(db: DBSessionDep) -> DashboardSummaryResponse:
     sessions = db.exec(select(PracticeSession).where(students)).all()
     submissions_count = db.exec(select(func.count()).select_from(CodeSubmission)).one()
     attempts_by_session, injections_by_session = _activity_counts(db)
+    # A blocked question is logged for moderation but never produced a hint.
+    issued_hints = students & (HintLog.prompt_injection_detected == False)
     hint_count, mean_latency = db.exec(
         select(func.count(HintLog.id), func.avg(HintLog.latency_ms))
-        .select_from(HintLog).join(PracticeSession).where(students)
+        .select_from(HintLog).join(PracticeSession).where(issued_hints)
     ).one()
     filtered_count = db.exec(
         select(func.count()).select_from(HintLog).join(PracticeSession)
-        .where(students, HintLog.output_filtered == True)
+        .where(issued_hints, HintLog.output_filtered == True)
     ).one()
 
     sessions_by_problem: dict[int, list[PracticeSession]] = {}
